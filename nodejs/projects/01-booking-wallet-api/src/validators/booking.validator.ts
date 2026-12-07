@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+// [Step 07: Validation & Error Handling] Zod schemas for booking creation & pagination
 export const createBookingSchema = z.object({
   body: z.object({
     resourceId: z.string().trim().min(1, 'resourceId is required').max(64),
