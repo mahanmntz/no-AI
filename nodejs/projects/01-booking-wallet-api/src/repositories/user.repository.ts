@@ -25,6 +25,7 @@ export interface IUserRepository {
   create(input: CreateUserInput, session?: ClientSession): Promise<UserRecord>;
 }
 
+// [Step 05: MongoDB & Mongoose] & [Step 13: Clean Code & SOLID] Repository interface + lean queries
 export class UserRepository implements IUserRepository {
   async findByEmail(email: string, includePassword = false): Promise<UserRecord | null> {
     const query = UserModel.findOne({ email: email.toLowerCase() });
