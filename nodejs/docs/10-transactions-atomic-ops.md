@@ -123,3 +123,10 @@ async transfer(fromUserId: string, toUserId: string, amount: number): Promise<vo
 - Both `debitAtomic` and `credit` receive the same `session`.
 - If `credited` is `null` (bad `toUserId`), throwing `AppError` aborts the transaction and automatically restores `fromUserId`'s balance.
 </details>
+
+---
+
+<!-- nav -->
+| Previous | Index | Next |
+| :--- | :---: | ---: |
+| [← 09. Entity Relations & Business Logic](./09-relations-business-logic.md) | [↑ Track Index](../README.md) | [11. Race Conditions & Concurrency →](./11-race-conditions-concurrency.md) |

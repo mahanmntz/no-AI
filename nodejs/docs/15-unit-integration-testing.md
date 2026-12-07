@@ -121,3 +121,10 @@ it('allows an admin to cancel another user booking and refunds the owner wallet'
 **Why this works:**
 - Proves RBAC admin override works without breaking the critical financial invariant: the refund goes to `existing.userId`, never `actor.userId`.
 </details>
+
+---
+
+<!-- nav -->
+| Previous | Index | Next |
+| :--- | :---: | ---: |
+| [← 14. Layered Architecture & Project Structure](./14-layered-architecture.md) | [↑ Track Index](../README.md) | [16. Git Branching & Merge Workflow →](./16-git-branch-merge-workflow.md) |

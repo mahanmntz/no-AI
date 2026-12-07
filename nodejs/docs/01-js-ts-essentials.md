@@ -153,3 +153,10 @@ export function parsePositiveNumber(input: unknown): ParseResult {
 - `Number.isFinite(num)` rejects `NaN`, `Infinity`, and `-Infinity` in one check.
 - Callers who check `if (res.ok)` get automatic narrowing to `res.value: number`.
 </details>
+
+---
+
+<!-- nav -->
+| Previous | Index | Next |
+| :--- | :---: | ---: |
+| [← 00. Starting a New Project & Handling New Tasks (Playbook)](./00-project-playbook.md) | [↑ Track Index](../README.md) | [02. Node.js & Express.js Core →](./02-node-express-core.md) |

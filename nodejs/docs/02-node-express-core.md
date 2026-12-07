@@ -150,3 +150,10 @@ export function requestTimingMiddleware(
 - Calling `next()` immediately keeps the middleware non-blocking.
 - `res.on('finish', ...)` fires after the response headers and body have been flushed, so `res.statusCode` is the final status (including `4xx`/`5xx` from error middleware).
 </details>
+
+---
+
+<!-- nav -->
+| Previous | Index | Next |
+| :--- | :---: | ---: |
+| [← 01. JavaScript & TypeScript Essentials](./01-js-ts-essentials.md) | [↑ Track Index](../README.md) | [03. REST API Design & Implementation →](./03-rest-api-design.md) |

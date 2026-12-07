@@ -113,3 +113,10 @@ async getBookingById(bookingId: string, actor: AuthUser): Promise<BookingRecord>
 - Checks existence (`404`) before authorization (`403`) cleanly.
 - Compares `booking.userId.toString()` because MongoDB stores `ObjectId` while JWT `actor.userId` is a `string`.
 </details>
+
+---
+
+<!-- nav -->
+| Previous | Index | Next |
+| :--- | :---: | ---: |
+| [← 08. Async Programming & Promises](./08-async-promises.md) | [↑ Track Index](../README.md) | [10. Database Transactions & Atomic Operations →](./10-transactions-atomic-ops.md) |

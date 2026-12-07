@@ -118,3 +118,10 @@ couponRedemptionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 - Compound unique index `{ couponCode: 1, userId: 1 }` blocks concurrent double-redemptions at the DB level (throwing error `11000`).
 - `expireAfterSeconds: 0` tells MongoDB to use the exact `Date` stored in `expiresAt` as the expiration timestamp.
 </details>
+
+---
+
+<!-- nav -->
+| Previous | Index | Next |
+| :--- | :---: | ---: |
+| [← 03. REST API Design & Implementation](./03-rest-api-design.md) | [↑ Track Index](../README.md) | [05. MongoDB & Mongoose →](./05-mongodb-mongoose.md) |

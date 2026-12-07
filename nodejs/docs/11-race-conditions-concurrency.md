@@ -104,3 +104,10 @@ export async function claimCouponAtomic(couponId: string) {
 - MongoDB evaluates `{ _id, remainingUses: { $gt: 0 } }` and applies `{ $inc: { remainingUses: -1 } }` under a single document write lock.
 - Even if 100 users hit the endpoint at the exact same millisecond for the last coupon, exactly 1 gets a document and 99 get `null`.
 </details>
+
+---
+
+<!-- nav -->
+| Previous | Index | Next |
+| :--- | :---: | ---: |
+| [← 10. Database Transactions & Atomic Operations](./10-transactions-atomic-ops.md) | [↑ Track Index](../README.md) | [12. Idempotency →](./12-idempotency.md) |

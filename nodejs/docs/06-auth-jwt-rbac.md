@@ -134,3 +134,10 @@ export function requireSelfOrAdmin(paramKey: string) {
 - Checking `!req.user` first fails closed if someone forgets to mount `requireAuth` before this middleware.
 - Returning `next(new AppError(...))` delegates formatting to the centralized error handler.
 </details>
+
+---
+
+<!-- nav -->
+| Previous | Index | Next |
+| :--- | :---: | ---: |
+| [← 05. MongoDB & Mongoose](./05-mongodb-mongoose.md) | [↑ Track Index](../README.md) | [07. Validation & Error Handling →](./07-validation-error-handling.md) |

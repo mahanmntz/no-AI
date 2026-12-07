@@ -158,3 +158,10 @@ export const transferSchema = z.object({
 - Wrapping inside `z.object({ body: ... })` plugs directly into our `validate(transferSchema)` middleware.
 - `.trim()` strips accidental whitespace before length checks run.
 </details>
+
+---
+
+<!-- nav -->
+| Previous | Index | Next |
+| :--- | :---: | ---: |
+| [← 06. Authentication, JWT & RBAC](./06-auth-jwt-rbac.md) | [↑ Track Index](../README.md) | [08. Async Programming & Promises →](./08-async-promises.md) |

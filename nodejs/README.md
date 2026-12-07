@@ -8,6 +8,12 @@ A clean, minimal, **no-fluff** Node.js + TypeScript backend track. Learn every c
 
 ---
 
+## Start Here: Project & Task Playbook
+
+- **[00. Starting a New Project & Handling New Tasks](./docs/00-project-playbook.md)** — What stays fixed vs. what changes, the 5-minute setup checklist, and how to break down any new backend task step-by-step.
+
+---
+
 ## The 16 Guides
 
 | # | Topic | Guide | Project File |

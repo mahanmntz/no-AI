@@ -132,3 +132,10 @@ export async function findActiveBookingsByResource(
 - `.sort({ slotStart: 1 })` aligns with the `{ resourceId: 1, slotStart: 1 }` index.
 - `.lean().exec()` returns plain objects with a real Promise.
 </details>
+
+---
+
+<!-- nav -->
+| Previous | Index | Next |
+| :--- | :---: | ---: |
+| [← 04. Database Design & Modeling](./04-database-modeling.md) | [↑ Track Index](../README.md) | [06. Authentication, JWT & RBAC →](./06-auth-jwt-rbac.md) |

@@ -128,3 +128,10 @@ export function buildPaginationMeta(
 - `Math.max(1, limit)` prevents division by zero (`Infinity` / `NaN`).
 - `Math.max(1, Math.ceil(total / safeLimit))` ensures an empty collection (`total = 0`) still reports `totalPages: 1` rather than `0`.
 </details>
+
+---
+
+<!-- nav -->
+| Previous | Index | Next |
+| :--- | :---: | ---: |
+| [← 02. Node.js & Express.js Core](./02-node-express-core.md) | [↑ Track Index](../README.md) | [04. Database Design & Modeling →](./04-database-modeling.md) |

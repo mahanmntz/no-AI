@@ -170,3 +170,10 @@ it('replays deposit response on duplicate Idempotency-Key without double-crediti
 **Why this works:**
 - Verifies both the HTTP contract (`Idempotent-Replayed: true`) and the persisted database state (`balance === 100`, not `200`).
 </details>
+
+---
+
+<!-- nav -->
+| Previous | Index | Next |
+| :--- | :---: | ---: |
+| [← 11. Race Conditions & Concurrency](./11-race-conditions-concurrency.md) | [↑ Track Index](../README.md) | [13. Clean Code & SOLID Principles →](./13-clean-code-solid.md) |

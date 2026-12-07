@@ -158,3 +158,10 @@ export class ReceiptService {
 - `ReceiptService` depends only on `IBookingRepository` and `IMailer`—zero coupling to Mongoose or SMTP.
 - In unit tests, you pass `{ sendMail: vi.fn() }` and assert `expect(mailer.sendMail).toHaveBeenCalledOnce()`.
 </details>
+
+---
+
+<!-- nav -->
+| Previous | Index | Next |
+| :--- | :---: | ---: |
+| [← 12. Idempotency](./12-idempotency.md) | [↑ Track Index](../README.md) | [14. Layered Architecture & Project Structure →](./14-layered-architecture.md) |

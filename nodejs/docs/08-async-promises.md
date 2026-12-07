@@ -137,3 +137,10 @@ export async function runBatch<T>(
 - `Promise.allSettled` never short-circuits, so one failing task does not discard the successful results.
 - Checking `res.status === 'fulfilled'` narrows the union to `res.value` vs `res.reason`.
 </details>
+
+---
+
+<!-- nav -->
+| Previous | Index | Next |
+| :--- | :---: | ---: |
+| [← 07. Validation & Error Handling](./07-validation-error-handling.md) | [↑ Track Index](../README.md) | [09. Entity Relations & Business Logic →](./09-relations-business-logic.md) |
