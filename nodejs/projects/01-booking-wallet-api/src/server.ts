@@ -2,6 +2,7 @@ import { createApp } from './app';
 import { connectDatabase, disconnectDatabase } from './config/database';
 import { env } from './config/env';
 
+// [Step 02: Node & Express Core] Boot DB, start HTTP listener, and handle graceful shutdown
 async function startServer(): Promise<void> {
   await connectDatabase(env.mongoUri);
 
