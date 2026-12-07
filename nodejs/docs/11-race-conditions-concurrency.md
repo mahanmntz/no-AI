@@ -1,78 +1,106 @@
 # 11. Race Conditions & Concurrency
 
 ![Difficulty](https://img.shields.io/badge/Difficulty-Advanced-EF4444?style=flat-square)
-![Prerequisites](https://img.shields.io/badge/Prerequisites-Guide%2004%2C%2010-6B7280?style=flat-square)
+![Prerequisites](https://img.shields.io/badge/Prerequisites-Step%2004%2C%2010-6B7280?style=flat-square)
 ![Reading Time](https://img.shields.io/badge/Est.%20Time-10%20min-2563EB?style=flat-square)
 ![Tags](https://img.shields.io/badge/Tags-Concurrency%20%7C%20Double%20Booking%20%7C%20Double%20Spend-7C3AED?style=flat-square)
 
 ---
 
-## 1. Explain Like I'm 5 (ELI5)
+## The Mental Model
 
-Imagine two people click **"Book 10:00 AM"** at the exact same millisecond.
-If your code does:
-1. `const existing = await BookingModel.findOne(...)` *(Both requests see `null`!)*
-2. `await BookingModel.create(...)` *(Both requests insert a booking!)*
+A **Time-of-Check to Time-of-Use (TOCTOU)** race is like two drivers eyeing the last parking spot from opposite ends of the aisle. Both check *"Is it empty?"* (`findOne() === null`), both see *"Yes!"*, and both accelerate into the same spot.
 
-You just **double-booked** the room. The exact same bug happens with wallets (**double-spend**) if you read `wallet.balance` into JavaScript, check `if (wallet.balance >= 60)`, and then save `wallet.balance - 60`.
-
-**The Golden Rule:** Never rely on JavaScript `if` checks to protect shared state under concurrency. Push the guard **into the database** using **Partial Unique Indexes** and **Atomic Conditional Updates**.
+In Node.js, `await` yields control back to the Event Loop—meaning two concurrent HTTP requests can **both** pass your JavaScript `if` check before either writes to MongoDB. **Never guard shared state with read-then-write JS checks.** Push the guard into MongoDB using:
+1. **Partial Unique Indexes** (blocks double-booking).
+2. **Atomic Conditional Updates** (blocks double-spend and double-refund).
 
 ---
 
-## 2. How to Learn & Search Without AI
+## No-AI Survival Kit
 
 ### Official Documentation
-- [MongoDB — Atomicity and Transactions](https://www.mongodb.com/docs/manual/core/write-operations-atomicity/)
+- [MongoDB — Write Operations Atomicity](https://www.mongodb.com/docs/manual/core/write-operations-atomicity/)
 - [MongoDB — Unique Partial Indexes](https://www.mongodb.com/docs/manual/core/index-partial/#unique-constraint)
 
 ### Exact Google Search Queries (Mid-Live-Coding)
 - `mongodb prevent double booking partial unique index`
-- `mongodb error code 11000 duplicate key typescript`
-- `prevent double spend race condition mongodb $gte $inc`
+- `mongodb duplicate key error code 11000 typescript`
+- `prevent double refund concurrent cancel mongodb findOneAndUpdate`
 
 ---
 
-## 3. Clean, Copy-Ready Pattern
+## Core Pattern
 
 ```ts
-// Guard 1: Partial Unique Index in booking.model.ts prevents double-booking
-bookingSchema.index(
-  { resourceId: 1, slotStart: 1 },
-  { unique: true, partialFilterExpression: { status: 'confirmed' } }
-);
-
-// Guard 2: Map MongoDB duplicate key error (11000) to HTTP 409 Conflict
+// Guard 1: Map MongoDB duplicate key error (11000) to HTTP 409 Conflict
 function isDuplicateKeyError(err: unknown): boolean {
-  return typeof err === 'object' && err !== null && 'code' in err && (err as { code?: unknown }).code === 11000;
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    'code' in err &&
+    (err as { code?: unknown }).code === 11000
+  );
 }
-
-// Guard 3: Atomic status transition prevents double-refund on concurrent cancels
-BookingModel.findOneAndUpdate(
-  { _id: bookingId, status: 'confirmed' },
-  { $set: { status: 'cancelled' } },
-  { new: true, session }
-);
 ```
 
 ---
 
-## 4. How It Connects to the Mini-Project
+## Building the Project — Step 11
 
-- [`nodejs/project/src/models/booking.model.ts`](../project/src/models/booking.model.ts): Defines the Partial Unique Index on `{ resourceId: 1, slotStart: 1 }` for `status: 'confirmed'`.
-- [`nodejs/project/src/repositories/booking.repository.ts`](../project/src/repositories/booking.repository.ts): Implements `cancelAtomic()` so two simultaneous cancel requests cannot refund the wallet twice.
-- [`nodejs/project/src/tests/integration/concurrency-idempotency.integration.test.ts`](../project/src/tests/integration/concurrency-idempotency.integration.test.ts): Proves both double-booking and double-spend protection using `Promise.all`!
+Plugging into the Partial Unique Index (Step 04) and `debitAtomic` (Step 10), we add `cancelAtomic()` in `BookingRepository` so two simultaneous cancel requests can never double-refund a wallet.
+
+**File:** [`nodejs/projects/01-booking-wallet-api/src/repositories/booking.repository.ts`](../projects/01-booking-wallet-api/src/repositories/booking.repository.ts)
+
+```ts
+  // [Step 11: Race Conditions] Atomic status transition: only cancels if currently confirmed
+  async cancelAtomic(
+    bookingId: string,
+    session?: ClientSession
+  ): Promise<BookingRecord | null> {
+    if (!mongoose.isValidObjectId(bookingId)) {
+      return null;
+    }
+    return BookingModel.findOneAndUpdate(
+      { _id: new mongoose.Types.ObjectId(bookingId), status: 'confirmed' },
+      { $set: { status: 'cancelled' } },
+      { new: true, session }
+    )
+      .lean<BookingRecord>()
+      .exec();
+  }
+```
 
 ---
 
-## 5. Live Coding Gotchas
+## Live Coding Gotchas
 
-1. **Checking `findOne()` before `create()` and calling it "safe":** Under concurrent requests, two `findOne()` calls both return `null` before either `create()` finishes. Always enforce uniqueness with a database index.
-2. **Forgetting concurrent double-cancellation:** If a user clicks "Cancel" twice quickly, both requests might see `status === 'confirmed'` and refund the wallet twice. Use `findOneAndUpdate({ _id, status: 'confirmed' }, { $set: { status: 'cancelled' } })`.
-3. **Not rolling back the wallet debit when duplicate key `11000` happens:** Wrap the debit + booking insert in a transaction so the loser's wallet is untouched.
+1. **Relying on `findOne()` before `create()`:** Works in manual Postman testing, fails catastrophically under `Promise.all` load.
+2. **Forgetting concurrent double-cancellation:** If a user double-clicks "Cancel", both requests can read `status: 'confirmed'` and refund the wallet twice unless you use an atomic `status: 'confirmed' -> 'cancelled'` transition.
+3. **Not testing concurrency with `Promise.all`:** You haven't proven your concurrency guard works until an integration test fires simultaneous requests and asserts `[201, 409]` (see Step 15).
 
 ---
 
-## 6. 10-Minute No-AI Drill
+## 10-Minute No-AI Drill
 
-Open [`concurrency-idempotency.integration.test.ts`](../project/src/tests/integration/concurrency-idempotency.integration.test.ts) and add a 4th test that fires **two concurrent `PATCH /api/v1/bookings/:id/cancel` requests** using `Promise.all`, asserting that one returns `200`, the other returns `409`, and the wallet is refunded only **once**.
+Write an atomic repository method `claimCouponAtomic(couponId: string)` that decrements `remainingUses` by `1` **only if** `remainingUses > 0`, returning the updated coupon or `null` if sold out.
+
+<details>
+<summary>Click to reveal solution & breakdown</summary>
+
+```ts
+export async function claimCouponAtomic(couponId: string) {
+  return CouponModel.findOneAndUpdate(
+    { _id: couponId, remainingUses: { $gt: 0 } },
+    { $inc: { remainingUses: -1 } },
+    { new: true }
+  )
+    .lean()
+    .exec();
+}
+```
+
+**Why this works:**
+- MongoDB evaluates `{ _id, remainingUses: { $gt: 0 } }` and applies `{ $inc: { remainingUses: -1 } }` under a single document write lock.
+- Even if 100 users hit the endpoint at the exact same millisecond for the last coupon, exactly 1 gets a document and 99 get `null`.
+</details>
