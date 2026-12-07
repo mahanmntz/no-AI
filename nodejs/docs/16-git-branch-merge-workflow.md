@@ -7,76 +7,96 @@
 
 ---
 
-## 1. Explain Like I'm 5 (ELI5)
+## The Mental Model
 
-Think of `main` as the **published book** in stores. You never scribble rough drafts directly inside the published book — you photocopy a chapter onto a **feature branch** (`feat/booking-idempotency`), write and test your changes there, and open a **Pull Request (PR)** so your team can review it before merging back into `main`.
-
-**Conventional Commits** (`feat:`, `fix:`, `test:`, `refactor:`) are clear chapter titles so anyone reading `git log` immediately understands *why* a change was made.
+Think of `main` as **production air-traffic control**—always green, always deployable. Every feature or bugfix lives on its own short-lived branch (`feat/wallet-transfer`, `fix/cancel-race`), uses **Conventional Commits** (`feat:`, `fix:`, `test:`, `refactor:`) so `git log` reads like a clean changelog, and only merges back after passing typecheck, tests, and a self-review.
 
 ---
 
-## 2. How to Learn & Search Without AI
+## No-AI Survival Kit
 
 ### Official Documentation
 - [Pro Git Book — Branching & Merging](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)
-- [Conventional Commits Specification](https://www.conventionalcommits.org/en/v1.0.0/)
+- [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
 
 ### Exact Google Search Queries (Mid-Live-Coding)
-- `git resolve merge conflict step by step`
-- `git rebase main onto feature branch safely`
-- `conventional commits examples feat fix refactor`
+- `git rebase origin/main resolve conflict continue`
+- `git push force-with-lease vs force`
+- `conventional commits cheat sheet feat fix chore`
 
 ---
 
-## 3. Clean, Copy-Ready Pattern
+## Core Pattern
 
 ```bash
-# 1. Start from an up-to-date main branch
-git checkout main
-git pull origin main
+# 1. Branch from an up-to-date main
+git checkout main && git pull origin main
+git checkout -b feat/booking-idempotency
 
-# 2. Create a descriptive feature branch
-git checkout -b feat/wallet-idempotency
-
-# 3. Make small, focused commits using Conventional Commits
+# 2. Commit small, focused changes
 git add src/middlewares/idempotency.middleware.ts
-git commit -m "feat(idempotency): add Idempotency-Key middleware for booking and deposit routes"
+git commit -m "feat(idempotency): replay cached responses on duplicate Idempotency-Key"
 
-# 4. Sync with latest main before opening a PR
+# 3. Sync with latest main before opening PR
 git fetch origin
-git rebase origin/main   # Resolve any conflicts, then: git rebase --continue
+git rebase origin/main   # Resolve conflicts if any -> git add <file> -> git rebase --continue
 
-# 5. Push and open a Pull Request
-git push -u origin feat/wallet-idempotency
+# 4. Push safely
+git push -u origin feat/booking-idempotency
 ```
 
 ---
 
-## 4. How It Connects to the Mini-Project
+## Building the Project — Step 16
 
-When extending [`nodejs/project/`](../project/README.md) with a new feature (like wallet-to-wallet transfers), follow this exact branch + commit flow and run both verification gates before pushing:
+Before opening any PR on [`nodejs/projects/01-booking-wallet-api/`](../projects/01-booking-wallet-api/README.md), run both local quality gates:
 
 ```bash
-cd nodejs/project
+cd nodejs/projects/01-booking-wallet-api
 npx tsc --noEmit
 npm test
 ```
 
----
-
-## 5. Live Coding Gotchas
-
-1. **Committing directly to `main`:** Always create a feature branch, even for small fixes.
-2. **Panicking during a merge conflict:** Conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`) are just plain text. Keep the right code, delete the markers, run `npm test`, then `git add` + `git rebase --continue` (or `git commit`).
-3. **Force-pushing without `--force-with-lease`:** If you must update a rebased feature branch, always use `git push --force-with-lease` so you never accidentally overwrite a teammate's commits.
+### PR Self-Review Checklist
+- [ ] `npx tsc --noEmit` passes with **0 errors**.
+- [ ] `npm test` passes (all unit & integration suites).
+- [ ] No `.env`, secrets, debug `console.log`, or `TODO` stubs in `git diff`.
+- [ ] Every new route has Zod validation, proper HTTP status codes, and automated tests.
 
 ---
 
-## 6. 10-Minute No-AI Drill
+## Live Coding Gotchas
 
-### PR Self-Review Checklist (Run Before Every PR)
-- [ ] `npx tsc --noEmit` passes with 0 errors.
-- [ ] `npm test` passes (unit + integration).
-- [ ] No `.env`, secrets, `console.log` debug statements, or `TODO` stubs left in `git diff`.
-- [ ] Every new endpoint has Zod validation, proper HTTP status codes, and at least one test.
-- [ ] PR description explains **what** changed, **why**, and **how it was tested**.
+1. **Committing directly to `main`:** Always cut a feature branch first.
+2. **Using `git push --force` instead of `--force-with-lease`:** `--force` blindly overwrites a teammate's commits; `--force-with-lease` refuses if the remote branch moved.
+3. **Leaving merge conflict markers (`<<<<<<<`) in a file:** Always run `npx tsc --noEmit && npm test` after resolving a conflict before committing.
+
+---
+
+## 10-Minute No-AI Drill
+
+You are on branch `feat/wallet-transfer` and `origin/main` has 2 new commits that touched `src/routes/wallet.routes.ts`. Write the exact sequence of Git commands to rebase your branch onto `origin/main`, resolve a conflict in `wallet.routes.ts`, verify tests, and safely update your remote PR branch.
+
+<details>
+<summary>Click to reveal solution & breakdown</summary>
+
+```bash
+git fetch origin
+git rebase origin/main
+
+# 1. Open src/routes/wallet.routes.ts, keep both routes, remove <<<<<<< / ======= / >>>>>>> markers
+# 2. Stage the resolved file and continue the rebase
+git add src/routes/wallet.routes.ts
+git rebase --continue
+
+# 3. Verify everything compiles and passes tests
+cd nodejs/projects/01-booking-wallet-api && npx tsc --noEmit && npm test
+
+# 4. Safely update the remote feature branch after history rewrite
+git push --force-with-lease
+```
+
+**Why this works:**
+- `git fetch origin && git rebase origin/main` replays your commits cleanly on top of the latest `main` without noisy merge commits.
+- `git push --force-with-lease` updates the rebased PR branch while protecting against overwriting anyone else's pushes.
+</details>
