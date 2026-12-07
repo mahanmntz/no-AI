@@ -1,3 +1,4 @@
+// [Step 05: MongoDB & Mongoose] Idempotent database connection & graceful disconnect
 import mongoose from 'mongoose';
 
 export async function connectDatabase(uri: string): Promise<void> {
