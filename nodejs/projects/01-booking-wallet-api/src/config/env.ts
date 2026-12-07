@@ -1,3 +1,4 @@
+// [Step 02: Node & Express Core] Centralized typed environment configuration
 import dotenv from 'dotenv';
 
 dotenv.config();
