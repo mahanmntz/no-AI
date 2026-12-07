@@ -1,85 +1,125 @@
 # 10. Database Transactions & Atomic Operations
 
 ![Difficulty](https://img.shields.io/badge/Difficulty-Advanced-EF4444?style=flat-square)
-![Prerequisites](https://img.shields.io/badge/Prerequisites-Guide%2005%2C%2009-6B7280?style=flat-square)
+![Prerequisites](https://img.shields.io/badge/Prerequisites-Step%2005%2C%2009-6B7280?style=flat-square)
 ![Reading Time](https://img.shields.io/badge/Est.%20Time-10%20min-2563EB?style=flat-square)
 ![Tags](https://img.shields.io/badge/Tags-Transactions%20%7C%20Atomic%20Ops%20%7C%20ACID-7C3AED?style=flat-square)
 
 ---
 
-## 1. Explain Like I'm 5 (ELI5)
+## The Mental Model
 
-When you book a room and pay from your wallet, **two** things happen:
-1. Subtract `$50` from your wallet.
-2. Insert the booking record.
+Think of a **bank escrow**. Creating a booking requires two writes: (1) deduct `$75` from the wallet and (2) insert the booking. If write #1 commits and write #2 throws a duplicate-slot error, the user just lost `$75` for nothing.
 
-What if step 1 succeeds, and step 2 crashes (e.g., slot already taken)? Without a **Transaction**, your `$50` vanishes into thin air! A **MongoDB Transaction (`ClientSession`)** wraps both writes in an **"all-or-nothing"** envelope: if *any* step fails, MongoDB automatically rolls back everything.
-
-For a **single** document update (like deducting money), an **Atomic Conditional Update** (`$inc` with a `$gte` filter) lets MongoDB check the balance and subtract it in **one indivisible step** — no read-then-write bug possible.
+- **Atomic Conditional Update (`$gte` + `$inc`)**: Handles **single-document** invariants in one indivisible DB operation—MongoDB checks `balance >= amount` and subtracts `amount` atomically so two concurrent requests can never both pass.
+- **Multi-Document Transaction (`ClientSession.withTransaction`)**: Wraps **multiple** writes across collections in an all-or-nothing envelope. If *any* step throws, MongoDB rolls back every write in the session.
 
 ---
 
-## 2. How to Learn & Search Without AI
+## No-AI Survival Kit
 
 ### Official Documentation
-- [Mongoose — Transactions (`session.withTransaction`)](https://mongoosejs.com/docs/transactions.html)
-- [MongoDB — `$inc` Operator](https://www.mongodb.com/docs/manual/reference/operator/update/inc/)
+- [Mongoose — Transactions](https://mongoosejs.com/docs/transactions.html)
+- [MongoDB — `$inc` Update Operator](https://www.mongodb.com/docs/manual/reference/operator/update/inc/)
 
 ### Exact Google Search Queries (Mid-Live-Coding)
-- `site:mongoosejs.com withTransaction example`
-- `mongodb atomic conditional update $gte $inc balance`
-- `mongoose Model.create array syntax with session`
+- `site:mongoosejs.com withTransaction typescript`
+- `mongodb atomic debit balance $gte $inc findOneAndUpdate`
+- `mongoose Model.create array syntax session`
 
 ---
 
-## 3. Clean, Copy-Ready Pattern
+## Core Pattern
 
 ```ts
-// 1. Atomic conditional debit (single document, zero race condition)
-const debited = await WalletModel.findOneAndUpdate(
-  { userId, balance: { $gte: amount } },
-  { $inc: { balance: -amount } },
-  { new: true, session }
-).lean();
-
-if (!debited) {
-  throw new AppError('Insufficient wallet balance', 400, 'INSUFFICIENT_BALANCE');
-}
-
-// 2. Multi-document transaction wrapper
-const session = await mongoose.startSession();
-try {
-  await session.withTransaction(async () => {
-    await walletRepo.debitAtomic(userId, amount, session);
-    await bookingRepo.create({ userId, resourceId, slotStart, amount }, session);
-  });
-} finally {
-  await session.endSession();
-}
+// [Step 10: Transactions & Atomic Ops] Reusable MongoDB ClientSession transaction runner
+export const defaultTransactionRunner: TransactionRunner = async <T>(
+  work: (session?: ClientSession) => Promise<T>
+): Promise<T> => {
+  const session = await mongoose.startSession();
+  try {
+    let result!: T;
+    await session.withTransaction(async () => {
+      result = await work(session);
+    });
+    return result;
+  } finally {
+    await session.endSession();
+  }
+};
 ```
 
 ---
 
-## 4. How It Connects to the Mini-Project
+## Building the Project — Step 10
 
-- [`nodejs/project/src/services/auth.service.ts`](../project/src/services/auth.service.ts): Defines `defaultTransactionRunner` using `mongoose.startSession()` + `session.withTransaction()`, and uses it so registering a user and creating their wallet succeed or fail together.
-- [`nodejs/project/src/repositories/wallet.repository.ts`](../project/src/repositories/wallet.repository.ts): Implements `debitAtomic(userId, amount, session)` with `{ balance: { $gte: amount } }` + `{ $inc: { balance: -amount } }`.
-- [`nodejs/project/src/services/booking.service.ts`](../project/src/services/booking.service.ts): Runs both `createBooking` (debit + insert) and `cancelBooking` (cancel + refund) inside transactions.
+We combine `debitAtomic()` in `WalletRepository` with `runInTransaction()` in `BookingService` so wallet debit and booking creation commit or roll back together.
+
+**File:** [`nodejs/projects/01-booking-wallet-api/src/repositories/wallet.repository.ts`](../projects/01-booking-wallet-api/src/repositories/wallet.repository.ts)
+
+```ts
+  // [Step 10: Transactions & Atomic Ops] & [Step 11: Race Conditions]
+  // Atomic conditional update: only deducts if balance >= amount.
+  // Prevents double-spend race conditions without read-then-write bugs.
+  async debitAtomic(
+    userId: string,
+    amount: number,
+    session?: ClientSession
+  ): Promise<WalletRecord | null> {
+    return WalletModel.findOneAndUpdate(
+      {
+        userId: new mongoose.Types.ObjectId(userId),
+        balance: { $gte: amount },
+      },
+      { $inc: { balance: -amount } },
+      { new: true, session }
+    )
+      .lean<WalletRecord>()
+      .exec();
+  }
+```
 
 ---
 
-## 5. Live Coding Gotchas
+## Live Coding Gotchas
 
-1. **Forgetting to pass `{ session }` to EVERY query inside the transaction:** If you forget `session` on one query, that query runs *outside* the transaction and will **not** roll back on error.
-2. **Using `Model.create(doc, { session })` instead of an array:** In Mongoose, `Model.create` requires an **array** (`Model.create([doc], { session })`) when passing an options object like `{ session }`.
-3. **Standalone MongoDB doesn't support transactions:** MongoDB transactions require a **Replica Set** (even a single-node replica set like `MongoMemoryReplSet` in tests).
+1. **Forgetting `{ session }` on one query inside `withTransaction`:** That query executes *outside* the transaction and will **not** roll back if a later step fails.
+2. **Calling `Model.create(doc, { session })` instead of `Model.create([doc], { session })`:** Mongoose requires the **array form** whenever you pass an options object to `Model.create`.
+3. **Trying to run transactions on a standalone MongoDB node:** Transactions require a Replica Set (use `MongoMemoryReplSet` in tests, as in Step 15).
 
 ---
 
-## 6. 10-Minute No-AI Drill
+## 10-Minute No-AI Drill
 
-Write a `transferFunds(fromUserId, toUserId, amount)` service method that:
-1. Starts a transaction.
-2. Calls `walletRepo.debitAtomic(fromUserId, amount, session)`.
-3. Calls `walletRepo.credit(toUserId, amount, session)`.
-4. Throws `400` if `fromUserId === toUserId` or `amount <= 0`.
+Write a `transfer(fromUserId: string, toUserId: string, amount: number)` method using `runInTransaction`, `walletRepo.debitAtomic`, and `walletRepo.credit` that rejects self-transfers and rolls back if the recipient wallet does not exist.
+
+<details>
+<summary>Click to reveal solution & breakdown</summary>
+
+```ts
+async transfer(fromUserId: string, toUserId: string, amount: number): Promise<void> {
+  if (fromUserId === toUserId) {
+    throw new AppError('Cannot transfer to the same wallet', 400, 'INVALID_TRANSFER');
+  }
+  if (amount <= 0) {
+    throw new AppError('Transfer amount must be greater than 0', 400, 'INVALID_AMOUNT');
+  }
+
+  await this.runInTransaction(async (session) => {
+    const debited = await this.walletRepo.debitAtomic(fromUserId, amount, session);
+    if (!debited) {
+      throw new AppError('Insufficient wallet balance', 400, 'INSUFFICIENT_BALANCE');
+    }
+
+    const credited = await this.walletRepo.credit(toUserId, amount, session);
+    if (!credited) {
+      throw new AppError('Recipient wallet not found', 404, 'WALLET_NOT_FOUND');
+    }
+  });
+}
+```
+
+**Why this works:**
+- Both `debitAtomic` and `credit` receive the same `session`.
+- If `credited` is `null` (bad `toUserId`), throwing `AppError` aborts the transaction and automatically restores `fromUserId`'s balance.
+</details>
