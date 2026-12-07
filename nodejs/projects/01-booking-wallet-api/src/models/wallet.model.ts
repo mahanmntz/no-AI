@@ -9,6 +9,7 @@ export interface IWallet extends Document {
   updatedAt: Date;
 }
 
+// [Step 04: Database Modeling] 1-to-1 Wallet schema referencing User with non-negative balance
 const walletSchema = new Schema<IWallet>(
   {
     userId: {
