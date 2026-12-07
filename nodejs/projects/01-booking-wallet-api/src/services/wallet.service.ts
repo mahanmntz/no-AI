@@ -1,6 +1,7 @@
 import { IWalletRepository, WalletRecord } from '../repositories/wallet.repository';
 import { AppError } from '../utils/appError';
 
+// [Step 09: Relations & Business Logic] Wallet domain rules (no Express imports)
 export class WalletService {
   constructor(private readonly walletRepo: IWalletRepository) {}
 
