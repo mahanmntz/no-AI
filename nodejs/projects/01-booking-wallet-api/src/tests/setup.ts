@@ -7,6 +7,7 @@ import { WalletModel } from '../models/wallet.model';
 
 let replSet: MongoMemoryReplSet | null = null;
 
+// [Step 15: Unit & Integration Testing] In-memory MongoDB Replica Set for real transaction tests
 export async function setupTestDatabase(): Promise<void> {
   if (mongoose.connection.readyState === 1) {
     return;
