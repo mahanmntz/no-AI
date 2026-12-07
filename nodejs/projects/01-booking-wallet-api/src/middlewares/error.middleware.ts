@@ -6,6 +6,7 @@ export function notFoundHandler(req: Request, _res: Response, next: NextFunction
   next(new AppError(`Route not found: ${req.method} ${req.originalUrl}`, 404, 'NOT_FOUND'));
 }
 
+// [Step 07: Validation & Error Handling] Centralized 4-arg Express error handler
 export function errorHandler(
   err: unknown,
   _req: Request,
