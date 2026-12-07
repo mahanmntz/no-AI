@@ -1,3 +1,4 @@
+// [Step 07: Validation & Error Handling] Operational error with HTTP status & machine code
 export class AppError extends Error {
   public readonly statusCode: number;
   public readonly code: string;
