@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { WalletService } from '../services/wallet.service';
 import { sendSuccess } from '../utils/response';
 
+// [Step 14: Layered Architecture] Thin HTTP controller for /api/v1/wallets
 export class WalletController {
   constructor(private readonly walletService: WalletService) {}
 
