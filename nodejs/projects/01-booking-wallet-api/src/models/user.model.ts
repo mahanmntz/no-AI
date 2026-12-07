@@ -11,6 +11,7 @@ export interface IUser extends Document {
   updatedAt: Date;
 }
 
+// [Step 04: Database Modeling] User schema with unique email and hidden passwordHash
 const userSchema = new Schema<IUser>(
   {
     name: {
