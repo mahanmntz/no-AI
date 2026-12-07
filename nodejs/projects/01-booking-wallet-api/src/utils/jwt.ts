@@ -2,6 +2,7 @@ import jwt, { SignOptions } from 'jsonwebtoken';
 import { env } from '../config/env';
 import { AuthUser } from '../types/api';
 
+// [Step 06: Auth & RBAC] Sign and verify stateless JWT access tokens
 export function signAccessToken(payload: AuthUser): string {
   const options: SignOptions = {
     expiresIn: env.jwtExpiresIn as SignOptions['expiresIn'],
