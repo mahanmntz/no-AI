@@ -78,6 +78,7 @@ export class WalletRepository implements IWalletRepository {
       .exec();
   }
 
+  // [Step 10: Transactions & Atomic Ops] & [Step 11: Race Conditions]
   // Atomic conditional update: only deducts if balance >= amount.
   // Prevents double-spend race conditions without read-then-write bugs.
   async debitAtomic(
