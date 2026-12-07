@@ -13,6 +13,7 @@ function isDuplicateKeyError(err: unknown): boolean {
   );
 }
 
+// [Step 12: Idempotency] Replay cached response on duplicate Idempotency-Key
 export function idempotencyMiddleware(
   req: Request,
   res: Response,
