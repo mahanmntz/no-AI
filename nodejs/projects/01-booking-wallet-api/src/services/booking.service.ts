@@ -28,6 +28,8 @@ function isDuplicateKeyError(err: unknown): boolean {
   );
 }
 
+// [Step 09: Relations & Business Logic] & [Step 13: Clean Code & SOLID]
+// Constructor-injected dependencies for clean unit testing & transactional orchestration
 export class BookingService {
   constructor(
     private readonly bookingRepo: IBookingRepository,
