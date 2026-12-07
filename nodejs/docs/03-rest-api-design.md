@@ -44,7 +44,7 @@ A good REST API works like a **standardized shipping label**: every package has 
 
 Plugging into `ApiSuccessResponse<T>` from Step 01 and `createApp()` from Step 02, we add a single `sendSuccess` helper and mount our versioned `/api/v1` router.
 
-**File:** [`nodejs/projects/01-booking-wallet-api/src/app.ts`](../projects/01-booking-wallet-api/src/app.ts)
+![UPDATE](https://img.shields.io/badge/UPDATE-F59E0B?style=flat-square) [`nodejs/projects/01-booking-wallet-api/src/app.ts`](../projects/01-booking-wallet-api/src/app.ts)
 
 ```ts
 import { Response } from 'express';
@@ -65,7 +65,7 @@ export function sendSuccess<T>(
 }
 ```
 
-**File:** [`nodejs/projects/01-booking-wallet-api/src/app.ts`](../projects/01-booking-wallet-api/src/app.ts)
+![UPDATE](https://img.shields.io/badge/UPDATE-F59E0B?style=flat-square) [`nodejs/projects/01-booking-wallet-api/src/app.ts`](../projects/01-booking-wallet-api/src/app.ts)
 
 ```ts
 import { Router } from 'express';

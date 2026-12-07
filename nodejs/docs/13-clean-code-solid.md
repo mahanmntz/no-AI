@@ -47,7 +47,7 @@ export class BookingService {
 
 Look at how `BookingService` combines Single Responsibility, Dependency Inversion, and clean error mapping—allowing our unit tests (Step 15) to run in 3ms with zero DB connection.
 
-**File:** [`nodejs/projects/01-booking-wallet-api/src/services/booking.service.ts`](../projects/01-booking-wallet-api/src/services/booking.service.ts)
+![UPDATE](https://img.shields.io/badge/UPDATE-F59E0B?style=flat-square) [`nodejs/projects/01-booking-wallet-api/src/services/booking.service.ts`](../projects/01-booking-wallet-api/src/services/booking.service.ts)
 
 ```ts
 // [Step 09: Relations & Business Logic] & [Step 13: Clean Code & SOLID]

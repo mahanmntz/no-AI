@@ -55,7 +55,7 @@ export const defaultTransactionRunner: TransactionRunner = async <T>(
 
 We combine `debitAtomic()` in `WalletRepository` with `runInTransaction()` in `BookingService` so wallet debit and booking creation commit or roll back together.
 
-**File:** [`nodejs/projects/01-booking-wallet-api/src/services/booking.service.ts`](../projects/01-booking-wallet-api/src/services/booking.service.ts)
+![NEW FILE](https://img.shields.io/badge/NEW%20FILE-10B981?style=flat-square) [`nodejs/projects/01-booking-wallet-api/src/services/booking.service.ts`](../projects/01-booking-wallet-api/src/services/booking.service.ts)
 
 ```ts
   // [Step 10: Transactions & Atomic Ops] & [Step 11: Race Conditions]

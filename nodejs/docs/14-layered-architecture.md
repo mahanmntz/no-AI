@@ -55,7 +55,7 @@ nodejs/projects/01-booking-wallet-api/src/
 
 Here is how `booking.routes.ts` wires every layer together cleanly for `/api/v1/bookings`:
 
-**File:** [`nodejs/projects/01-booking-wallet-api/src/routes/booking.routes.ts`](../projects/01-booking-wallet-api/src/routes/booking.routes.ts)
+![NEW FILE](https://img.shields.io/badge/NEW%20FILE-10B981?style=flat-square) [`nodejs/projects/01-booking-wallet-api/src/routes/booking.routes.ts`](../projects/01-booking-wallet-api/src/routes/booking.routes.ts)
 
 ```ts
 // [Step 14: Layered Architecture] Route -> Middleware -> Controller wiring for /api/v1/bookings

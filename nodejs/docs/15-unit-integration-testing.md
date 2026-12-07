@@ -48,7 +48,7 @@ await expect(service.createBooking(userId, dto)).rejects.toMatchObject({
 
 We boot an in-memory MongoDB Replica Set in `setup.ts` (so `npm test` requires **zero** external database setup) and explicitly call `syncIndexes()` so Partial Unique Indexes are active before concurrency tests fire.
 
-**File:** [`nodejs/projects/01-booking-wallet-api/src/tests/setup.ts`](../projects/01-booking-wallet-api/src/tests/setup.ts)
+![NEW FILE](https://img.shields.io/badge/NEW%20FILE-10B981?style=flat-square) [`nodejs/projects/01-booking-wallet-api/src/tests/setup.ts`](../projects/01-booking-wallet-api/src/tests/setup.ts)
 
 ```ts
 // [Step 15: Unit & Integration Testing] In-memory MongoDB Replica Set for real transaction tests

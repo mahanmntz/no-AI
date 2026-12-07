@@ -53,7 +53,7 @@ export class AppError extends Error {
 
 We wire `validate.middleware.ts` onto routes (before controllers) and mount `error.middleware.ts` at the very bottom of `app.ts` (Step 02).
 
-**File:** [`nodejs/projects/01-booking-wallet-api/src/middleware.ts`](../projects/01-booking-wallet-api/src/middleware.ts)
+![UPDATE](https://img.shields.io/badge/UPDATE-F59E0B?style=flat-square) [`nodejs/projects/01-booking-wallet-api/src/middleware.ts`](../projects/01-booking-wallet-api/src/middleware.ts)
 
 ```ts
 import { NextFunction, Request, Response } from 'express';
@@ -91,7 +91,7 @@ export function validate(schema: AnyZodObject) {
 }
 ```
 
-**File:** [`nodejs/projects/01-booking-wallet-api/src/middleware.ts`](../projects/01-booking-wallet-api/src/middleware.ts)
+![UPDATE](https://img.shields.io/badge/UPDATE-F59E0B?style=flat-square) [`nodejs/projects/01-booking-wallet-api/src/middleware.ts`](../projects/01-booking-wallet-api/src/middleware.ts)
 
 ```ts
 // [Step 07: Validation & Error Handling] Centralized 4-arg Express error handler

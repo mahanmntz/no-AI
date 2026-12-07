@@ -44,7 +44,7 @@ if (!isOwner && actor.role !== 'admin') {
 
 Plugging into `WalletRepository` (Step 05) and `AppError` (Step 07), we implement `WalletService` to own wallet domain rules—keeping `WalletController` to 15 lines of pure HTTP translation.
 
-**File:** [`nodejs/projects/01-booking-wallet-api/src/services/wallet.service.ts`](../projects/01-booking-wallet-api/src/services/wallet.service.ts)
+![NEW FILE](https://img.shields.io/badge/NEW%20FILE-10B981?style=flat-square) [`nodejs/projects/01-booking-wallet-api/src/services/wallet.service.ts`](../projects/01-booking-wallet-api/src/services/wallet.service.ts)
 
 ```ts
 import { IWalletRepository, WalletRecord } from '../repositories/wallet.repository';

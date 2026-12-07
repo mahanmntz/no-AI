@@ -52,7 +52,7 @@ process.on('SIGTERM', () => void shutdown('SIGTERM'));
 
 Building on the strict TypeScript config from Step 01, we create our typed environment loader (`env.ts`), our testable Express factory (`app.ts`), and our process entrypoint (`server.ts`).
 
-**File:** [`nodejs/projects/01-booking-wallet-api/src/app.ts`](../projects/01-booking-wallet-api/src/app.ts)
+![NEW FILE](https://img.shields.io/badge/NEW%20FILE-10B981?style=flat-square) [`nodejs/projects/01-booking-wallet-api/src/app.ts`](../projects/01-booking-wallet-api/src/app.ts)
 
 ```ts
 import express, { Express } from 'express';
@@ -76,7 +76,7 @@ export function createApp(): Express {
 }
 ```
 
-**File:** [`nodejs/projects/01-booking-wallet-api/src/server.ts`](../projects/01-booking-wallet-api/src/server.ts)
+![NEW FILE](https://img.shields.io/badge/NEW%20FILE-10B981?style=flat-square) [`nodejs/projects/01-booking-wallet-api/src/server.ts`](../projects/01-booking-wallet-api/src/server.ts)
 
 ```ts
 import { createApp } from './app';

@@ -56,7 +56,7 @@ bookingSchema.index({ userId: 1, createdAt: -1 });
 
 We model `User`, `Wallet`, and `Booking` as separate collections linked by `userId`. Notice how `booking.model.ts` encodes both performance (compound index) and concurrency safety (Partial Unique Index) right in the schema.
 
-**File:** [`nodejs/projects/01-booking-wallet-api/src/models.ts`](../projects/01-booking-wallet-api/src/models.ts)
+![UPDATE](https://img.shields.io/badge/UPDATE-F59E0B?style=flat-square) [`nodejs/projects/01-booking-wallet-api/src/models.ts`](../projects/01-booking-wallet-api/src/models.ts)
 
 ```ts
 const bookingSchema = new Schema<IBooking>(

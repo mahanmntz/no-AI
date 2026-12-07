@@ -47,7 +47,7 @@ const [items, total] = await Promise.all([
 
 Express 4 does not catch rejected promises from `async` route handlers automatically. We add `asyncHandler.ts` so every controller error reaches `errorHandler` (Step 07), plus `promiseUtils.ts` for deadline-bounded async calls.
 
-**File:** [`nodejs/projects/01-booking-wallet-api/src/middleware.ts`](../projects/01-booking-wallet-api/src/middleware.ts)
+![UPDATE](https://img.shields.io/badge/UPDATE-F59E0B?style=flat-square) [`nodejs/projects/01-booking-wallet-api/src/middleware.ts`](../projects/01-booking-wallet-api/src/middleware.ts)
 
 ```ts
 import { NextFunction, Request, RequestHandler, Response } from 'express';
@@ -66,7 +66,7 @@ export function asyncHandler(fn: AsyncRequestHandler): RequestHandler {
 }
 ```
 
-**File:** [`nodejs/projects/01-booking-wallet-api/src/middleware.ts`](../projects/01-booking-wallet-api/src/middleware.ts)
+![UPDATE](https://img.shields.io/badge/UPDATE-F59E0B?style=flat-square) [`nodejs/projects/01-booking-wallet-api/src/middleware.ts`](../projects/01-booking-wallet-api/src/middleware.ts)
 
 ```ts
 import { AppError } from './appError';
