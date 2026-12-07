@@ -14,6 +14,7 @@ export interface IdempotencyRecord {
   expiresAt: Date;
 }
 
+// [Step 12: Idempotency] Persistence layer for Idempotency-Key records
 export class IdempotencyRepository {
   async findByKeyAndUser(
     key: string,
