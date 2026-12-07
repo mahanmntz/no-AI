@@ -12,6 +12,7 @@ import {
   listBookingsSchema,
 } from '../validators/booking.validator';
 
+// [Step 14: Layered Architecture] Route -> Middleware -> Controller wiring for /api/v1/bookings
 const bookingRouter = Router();
 
 const bookingService = new BookingService(
