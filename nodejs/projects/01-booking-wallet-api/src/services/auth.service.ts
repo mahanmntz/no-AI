@@ -10,6 +10,7 @@ export type TransactionRunner = <T>(
   work: (session?: ClientSession) => Promise<T>
 ) => Promise<T>;
 
+// [Step 10: Transactions & Atomic Ops] Reusable MongoDB ClientSession transaction runner
 export const defaultTransactionRunner: TransactionRunner = async <T>(
   work: (session?: ClientSession) => Promise<T>
 ): Promise<T> => {
