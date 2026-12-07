@@ -1,43 +1,37 @@
 # 13. Clean Code & SOLID Principles
 
 ![Difficulty](https://img.shields.io/badge/Difficulty-Intermediate-F59E0B?style=flat-square)
-![Prerequisites](https://img.shields.io/badge/Prerequisites-Guide%2009-6B7280?style=flat-square)
+![Prerequisites](https://img.shields.io/badge/Prerequisites-Step%2009%2C%2010-6B7280?style=flat-square)
 ![Reading Time](https://img.shields.io/badge/Est.%20Time-8%20min-2563EB?style=flat-square)
 ![Tags](https://img.shields.io/badge/Tags-SOLID%20%7C%20Dependency%20Injection%20%7C%20Clean%20Code-7C3AED?style=flat-square)
 
 ---
 
-## 1. Explain Like I'm 5 (ELI5)
+## The Mental Model
 
-**SOLID** sounds academic, but in everyday backend work it mostly comes down to two practical habits:
-1. **Single Responsibility (S):** Every file and function should do **one clear job**. A controller handles HTTP; a service enforces rules; a repository talks to MongoDB.
-2. **Dependency Inversion / Injection (D):** Instead of `BookingService` hardcoding `new WalletRepository()` inside itself, you **pass `walletRepo` into the constructor**. That way, in production you pass the real Mongoose repository, and in unit tests you pass a 5-line fake object — no magic DI framework needed!
+Think of **USB-C ports** instead of soldered wires. If `BookingService` hardcodes `new WalletRepository()` and `mongoose.startSession()` inside its methods, the wires are soldered shut—you cannot unit-test it without booting MongoDB.
+
+By injecting small interfaces (`IBookingRepository`, `IWalletRepository`, `TransactionRunner`) through the constructor, you give every service clean USB-C ports: plug in real Mongoose repositories in production, and 5-line Vitest fakes in unit tests.
 
 ---
 
-## 2. How to Learn & Search Without AI
+## No-AI Survival Kit
 
 ### Official Documentation
-- [Clean Code JavaScript (Community Guide)](https://github.com/ryanmcdermott/clean-code-javascript)
-- [TypeScript Handbook — Classes](https://www.typescriptlang.org/docs/handbook/2/classes.html)
+- [Clean Code JavaScript](https://github.com/ryanmcdermott/clean-code-javascript)
+- [TypeScript Handbook — Classes & Parameter Properties](https://www.typescriptlang.org/docs/handbook/2/classes.html#parameter-properties)
 
 ### Exact Google Search Queries (Mid-Live-Coding)
 - `constructor dependency injection typescript without framework`
-- `solid principles nodejs express practical example`
-- `small single purpose functions refactoring tips`
+- `solid dependency inversion repository pattern nodejs`
+- `typescript parameter properties private readonly`
 
 ---
 
-## 3. Clean, Copy-Ready Pattern
+## Core Pattern
 
 ```ts
-// Depend on an interface, not a concrete Mongoose model!
-export interface IWalletRepository {
-  findByUserId(userId: string): Promise<WalletRecord | null>;
-  credit(userId: string, amount: number): Promise<WalletRecord | null>;
-  debitAtomic(userId: string, amount: number): Promise<WalletRecord | null>;
-}
-
+// Depend on narrow interfaces, provide production defaults where ergonomic
 export class BookingService {
   constructor(
     private readonly bookingRepo: IBookingRepository,
@@ -49,25 +43,118 @@ export class BookingService {
 
 ---
 
-## 4. How It Connects to the Mini-Project
+## Building the Project — Step 13
 
-- [`nodejs/project/src/repositories/wallet.repository.ts`](../project/src/repositories/wallet.repository.ts): Exports `IWalletRepository` interface alongside `WalletRepository` class.
-- [`nodejs/project/src/services/booking.service.ts`](../project/src/services/booking.service.ts): Receives `IBookingRepository`, `IWalletRepository`, and `TransactionRunner` via constructor injection.
-- [`nodejs/project/src/tests/unit/booking.service.test.ts`](../project/src/tests/unit/booking.service.test.ts): Injects lightweight Vitest mocks and a passthrough transaction runner, running 4 unit tests in **3 milliseconds** with zero database connection.
+Look at how `BookingService` combines Single Responsibility, Dependency Inversion, and clean error mapping—allowing our unit tests (Step 15) to run in 3ms with zero DB connection.
+
+**File:** [`nodejs/projects/01-booking-wallet-api/src/services/booking.service.ts`](../projects/01-booking-wallet-api/src/services/booking.service.ts)
+
+```ts
+// [Step 09: Relations & Business Logic] & [Step 13: Clean Code & SOLID]
+// Constructor-injected dependencies for clean unit testing & transactional orchestration
+export class BookingService {
+  constructor(
+    private readonly bookingRepo: IBookingRepository,
+    private readonly walletRepo: IWalletRepository,
+    private readonly runInTransaction: TransactionRunner = defaultTransactionRunner
+  ) {}
+
+  async createBooking(userId: string, dto: CreateBookingDto): Promise<BookingRecord> {
+    if (dto.amount <= 0) {
+      throw new AppError('Booking amount must be greater than 0', 400, 'INVALID_AMOUNT');
+    }
+
+    try {
+      return await this.runInTransaction(async (session) => {
+        // 1. Atomically deduct balance only if balance >= amount
+        const debitedWallet = await this.walletRepo.debitAtomic(
+          userId,
+          dto.amount,
+          session
+        );
+        if (!debitedWallet) {
+          throw new AppError(
+            'Insufficient wallet balance',
+            400,
+            'INSUFFICIENT_BALANCE'
+          );
+        }
+
+        // 2. Create confirmed booking (protected by Partial Unique Index)
+        return this.bookingRepo.create(
+          {
+            userId,
+            resourceId: dto.resourceId,
+            slotStart: dto.slotStart,
+            amount: dto.amount,
+          },
+          session
+        );
+      });
+    } catch (err) {
+      if (isDuplicateKeyError(err)) {
+        throw new AppError(
+          'This slot is already booked',
+          409,
+          'SLOT_ALREADY_BOOKED'
+        );
+      }
+      throw err;
+    }
+  }
+```
 
 ---
 
-## 5. Live Coding Gotchas
+## Live Coding Gotchas
 
-1. **Over-engineering with heavy DI containers in a 45-minute interview:** Plain constructor injection (`new BookingService(bookingRepo, walletRepo)`) is clean, zero-dependency, and instantly readable.
-2. **Giant 200-line functions:** If a function validates input, queries 3 collections, formats JSON, and sends emails, break it into small helpers with clear verb names (`debitAtomic`, `isDuplicateKeyError`, `buildAuthResult`).
-3. **Vague variable names (`data`, `res2`, `temp`):** Use domain names (`debitedWallet`, `cancelledBooking`, `idempotencyKey`) so any reviewer understands the code on the first read.
+1. **Installing heavy DI containers (`inversify`, `tsyringe`) in a live interview:** Plain constructor injection needs zero libraries and zero decorators.
+2. **Fat "God" services:** Keep each service focused on one aggregate (`AuthService`, `WalletService`, `BookingService`) and extract pure helpers like `isDuplicateKeyError`.
+3. **Vague naming (`handleData`, `res2`, `flag`):** Name variables after domain concepts (`debitedWallet`, `cancelledBooking`, `isOwner`) so the code reads like plain English.
 
 ---
 
-## 6. 10-Minute No-AI Drill
+## 10-Minute No-AI Drill
 
-Take a 30-line Express route handler that directly imports `UserModel`, hashes a password, creates a user, and signs a JWT, and refactor it into:
-1. `IUserRepository`
-2. `AuthService` (constructor-injected)
-3. Thin `AuthController`
+Refactor the tightly-coupled function below so it uses constructor Dependency Injection and can be unit-tested without hitting a real email provider or database:
+
+```ts
+async function sendReceipt(bookingId: string) {
+  const booking = await BookingModel.findById(bookingId);
+  if (!booking) throw new Error('Not found');
+  await smtpClient.sendMail({ to: booking.userId, subject: `Receipt: $${booking.amount}` });
+}
+```
+
+<details>
+<summary>Click to reveal solution & breakdown</summary>
+
+```ts
+export interface IMailer {
+  sendMail(input: { to: string; subject: string }): Promise<void>;
+}
+
+export class ReceiptService {
+  constructor(
+    private readonly bookingRepo: IBookingRepository,
+    private readonly mailer: IMailer
+  ) {}
+
+  async sendReceipt(bookingId: string): Promise<void> {
+    const booking = await this.bookingRepo.findById(bookingId);
+    if (!booking) {
+      throw new AppError('Booking not found', 404, 'BOOKING_NOT_FOUND');
+    }
+
+    await this.mailer.sendMail({
+      to: booking.userId.toString(),
+      subject: `Receipt: $${booking.amount}`,
+    });
+  }
+}
+```
+
+**Why this works:**
+- `ReceiptService` depends only on `IBookingRepository` and `IMailer`—zero coupling to Mongoose or SMTP.
+- In unit tests, you pass `{ sendMail: vi.fn() }` and assert `expect(mailer.sendMail).toHaveBeenCalledOnce()`.
+</details>
