@@ -115,7 +115,7 @@ export class BookingRepository implements IBookingRepository {
     return { items, total };
   }
 
-  // Atomic status transition: only cancels if currently confirmed
+  // [Step 11: Race Conditions] Atomic status transition: only cancels if currently confirmed
   async cancelAtomic(
     bookingId: string,
     session?: ClientSession
