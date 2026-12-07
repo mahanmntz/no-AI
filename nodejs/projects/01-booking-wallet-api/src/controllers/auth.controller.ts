@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { AuthService } from '../services/auth.service';
 import { sendSuccess } from '../utils/response';
 
+// [Step 14: Layered Architecture] Thin HTTP controller for /api/v1/auth
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
