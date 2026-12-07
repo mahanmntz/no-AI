@@ -1,5 +1,6 @@
 import { AppError } from './appError';
 
+// [Step 08: Async & Promises] Race a promise against a deadline and clean up the timer
 export async function withTimeout<T>(
   promise: Promise<T>,
   ms: number,
