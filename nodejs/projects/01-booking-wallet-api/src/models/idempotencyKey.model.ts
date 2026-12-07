@@ -54,10 +54,10 @@ const idempotencyKeySchema = new Schema<IIdempotencyKey>(
   { timestamps: true }
 );
 
-// Compound unique index scoped per user so two users can use the same key safely
+// [Step 12: Idempotency] Compound unique index scoped per user so two users can use the same key safely
 idempotencyKeySchema.index({ key: 1, userId: 1 }, { unique: true });
 
-// TTL index to automatically clean up expired idempotency records
+// [Step 04: Database Modeling] & [Step 12: Idempotency] TTL index to clean up expired keys automatically
 idempotencyKeySchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 export const IdempotencyKeyModel =
