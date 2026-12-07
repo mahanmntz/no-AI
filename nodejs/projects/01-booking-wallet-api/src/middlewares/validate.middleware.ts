@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from 'express';
 import { AnyZodObject, ZodError } from 'zod';
 import { AppError } from '../utils/appError';
 
+// [Step 07: Validation & Error Handling] Validate req.body/query/params with Zod
 export function validate(schema: AnyZodObject) {
   return (req: Request, _res: Response, next: NextFunction): void => {
     try {
