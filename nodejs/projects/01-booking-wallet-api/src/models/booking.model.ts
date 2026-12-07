@@ -43,6 +43,7 @@ const bookingSchema = new Schema<IBooking>(
   { timestamps: true }
 );
 
+// [Step 04: Database Modeling] & [Step 11: Race Conditions]
 // Partial Unique Index: prevents double-booking the same resource & slot
 // while still allowing cancelled slots to be booked again.
 bookingSchema.index(
