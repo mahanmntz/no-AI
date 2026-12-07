@@ -5,7 +5,7 @@
 ![MongoDB](https://img.shields.io/badge/Mongoose-8.9-47A248?style=flat-square&logo=mongodb&logoColor=white)
 ![Vitest](https://img.shields.io/badge/Vitest-2.1-6E9F18?style=flat-square&logo=vitest&logoColor=white)
 
-A complete, production-style **Booking & Wallet API** that applies all 16 guides in [`nodejs/docs/`](../docs/01-js-ts-essentials.md).
+A complete, production-style **Booking & Wallet API** that applies all 16 guides in [`nodejs/docs/`](../../docs/01-js-ts-essentials.md).
 
 ---
 
@@ -66,4 +66,4 @@ npm run dev
 | 13 | Clean Code & SOLID | [`src/services/booking.service.ts`](./src/services/booking.service.ts), [`src/repositories/wallet.repository.ts`](./src/repositories/wallet.repository.ts) |
 | 14 | Layered Architecture | [`src/controllers/`](./src/controllers/booking.controller.ts), [`src/routes/`](./src/routes/booking.routes.ts) |
 | 15 | Unit & Integration Testing | [`src/tests/setup.ts`](./src/tests/setup.ts), [`src/tests/unit/`](./src/tests/unit/booking.service.test.ts), [`src/tests/integration/`](./src/tests/integration/concurrency-idempotency.integration.test.ts) |
-| 16 | Git Branching & Workflow | See [Guide 16](../docs/16-git-branch-merge-workflow.md) |
+| 16 | Git Branching & Workflow | See [Guide 16](../../docs/16-git-branch-merge-workflow.md) |
