@@ -1,3 +1,4 @@
+// [Step 01: JS & TS Essentials] Discriminated union & generic API response types
 export type UserRole = 'user' | 'admin';
 
 export interface AuthUser {
