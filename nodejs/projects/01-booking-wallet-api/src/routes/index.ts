@@ -3,6 +3,7 @@ import { authRouter } from './auth.routes';
 import { bookingRouter } from './booking.routes';
 import { walletRouter } from './wallet.routes';
 
+// [Step 03: REST API Design] & [Step 14: Layered Architecture] Root /api/v1 router
 const apiRouter = Router();
 
 apiRouter.get('/health', (_req, res) => {
