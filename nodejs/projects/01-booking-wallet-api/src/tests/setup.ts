@@ -1,25 +1,19 @@
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
-import { BookingModel } from '../models/booking.model';
-import { IdempotencyKeyModel } from '../models/idempotencyKey.model';
-import { UserModel } from '../models/user.model';
-import { WalletModel } from '../models/wallet.model';
+import { BookingModel, IdempotencyKeyModel, UserModel, WalletModel } from '../models';
 
 let replSet: MongoMemoryReplSet | null = null;
 
-// [Step 15: Unit & Integration Testing] In-memory MongoDB Replica Set for real transaction tests
-export async function setupTestDatabase(): Promise<void> {
-  if (mongoose.connection.readyState === 1) {
-    return;
-  }
+// [Step 15: Unit & Integration Testing] In-memory MongoDB Replica Set for real transactions
+export async function setupTestDb(): Promise<void> {
+  if (mongoose.connection.readyState === 1) return;
 
   replSet = await MongoMemoryReplSet.create({
     replSet: { count: 1, storageEngine: 'wiredTiger' },
   });
-
   await mongoose.connect(replSet.getUri());
 
-  // Ensure all unique & partial unique indexes are built before tests run
+  // Build unique & partial unique indexes before running concurrency tests
   await Promise.all([
     UserModel.syncIndexes(),
     WalletModel.syncIndexes(),
@@ -28,17 +22,14 @@ export async function setupTestDatabase(): Promise<void> {
   ]);
 }
 
-export async function clearTestDatabase(): Promise<void> {
-  const collections = mongoose.connection.collections;
+export async function clearTestDb(): Promise<void> {
   await Promise.all(
-    Object.values(collections).map((collection) => collection.deleteMany({}))
+    Object.values(mongoose.connection.collections).map((c) => c.deleteMany({}))
   );
 }
 
-export async function teardownTestDatabase(): Promise<void> {
-  if (mongoose.connection.readyState !== 0) {
-    await mongoose.disconnect();
-  }
+export async function teardownTestDb(): Promise<void> {
+  if (mongoose.connection.readyState !== 0) await mongoose.disconnect();
   if (replSet) {
     await replSet.stop();
     replSet = null;

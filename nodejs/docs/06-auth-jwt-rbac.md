@@ -54,7 +54,7 @@ export function verifyAccessToken(token: string): AuthUser {
 
 Plugging into `Express.Request.user` from Step 01 and `AppError` (Step 07), we build `password.ts`, `jwt.ts`, and `auth.middleware.ts` to protect `/api/v1/wallets` and `/api/v1/bookings`.
 
-**File:** [`nodejs/projects/01-booking-wallet-api/src/middlewares/auth.middleware.ts`](../projects/01-booking-wallet-api/src/middlewares/auth.middleware.ts)
+**File:** [`nodejs/projects/01-booking-wallet-api/src/middleware.ts`](../projects/01-booking-wallet-api/src/middleware.ts)
 
 ```ts
 import { NextFunction, Request, Response } from 'express';

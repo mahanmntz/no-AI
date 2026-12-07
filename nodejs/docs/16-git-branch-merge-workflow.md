@@ -34,7 +34,7 @@ git checkout main && git pull origin main
 git checkout -b feat/booking-idempotency
 
 # 2. Commit small, focused changes
-git add src/middlewares/idempotency.middleware.ts
+git add src/middleware.ts
 git commit -m "feat(idempotency): replay cached responses on duplicate Idempotency-Key"
 
 # 3. Sync with latest main before opening PR

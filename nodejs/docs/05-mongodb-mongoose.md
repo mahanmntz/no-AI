@@ -49,7 +49,7 @@ const user = await UserModel.findOne({ email: email.toLowerCase() })
 
 Building on our Step 04 schemas, we add an idempotent MongoDB connection helper (`database.ts`) and our first repository (`user.repository.ts`) using `.lean()`, `.select('+passwordHash')`, and `mongoose.isValidObjectId()`.
 
-**File:** [`nodejs/projects/01-booking-wallet-api/src/config/database.ts`](../projects/01-booking-wallet-api/src/config/database.ts)
+**File:** [`nodejs/projects/01-booking-wallet-api/src/server.ts`](../projects/01-booking-wallet-api/src/server.ts)
 
 ```ts
 // [Step 05: MongoDB & Mongoose] Idempotent database connection & graceful disconnect
@@ -72,7 +72,7 @@ export async function disconnectDatabase(): Promise<void> {
 }
 ```
 
-**File:** [`nodejs/projects/01-booking-wallet-api/src/repositories/user.repository.ts`](../projects/01-booking-wallet-api/src/repositories/user.repository.ts)
+**File:** [`nodejs/projects/01-booking-wallet-api/src/services/auth.service.ts`](../projects/01-booking-wallet-api/src/services/auth.service.ts)
 
 ```ts
 // [Step 05: MongoDB & Mongoose] & [Step 13: Clean Code & SOLID] Repository interface + lean queries

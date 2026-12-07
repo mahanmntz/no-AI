@@ -1,27 +1,33 @@
-import { IWalletRepository, WalletRecord } from '../repositories/wallet.repository';
-import { AppError } from '../utils/appError';
+import mongoose from 'mongoose';
+import { AppError } from '../middleware';
+import { WalletModel } from '../models';
 
-// [Step 09: Relations & Business Logic] Wallet domain rules (no Express imports)
-export class WalletService {
-  constructor(private readonly walletRepo: IWalletRepository) {}
-
-  async getWallet(userId: string): Promise<WalletRecord> {
-    const wallet = await this.walletRepo.findByUserId(userId);
-    if (!wallet) {
-      throw new AppError('Wallet not found', 404, 'WALLET_NOT_FOUND');
-    }
-    return wallet;
+// [Step 09: Relations & Business Logic] Pure wallet business rules
+export async function getWalletByUserId(userId: string) {
+  if (!mongoose.isValidObjectId(userId)) {
+    throw new AppError('Wallet not found', 404, 'WALLET_NOT_FOUND');
   }
 
-  async deposit(userId: string, amount: number): Promise<WalletRecord> {
-    if (amount <= 0) {
-      throw new AppError('Deposit amount must be greater than 0', 400, 'INVALID_AMOUNT');
-    }
-
-    const updated = await this.walletRepo.credit(userId, amount);
-    if (!updated) {
-      throw new AppError('Wallet not found', 404, 'WALLET_NOT_FOUND');
-    }
-    return updated;
+  const wallet = await WalletModel.findOne({ userId }).lean();
+  if (!wallet) {
+    throw new AppError('Wallet not found', 404, 'WALLET_NOT_FOUND');
   }
+  return wallet;
+}
+
+export async function depositToWallet(userId: string, amount: number) {
+  if (amount <= 0) {
+    throw new AppError('Deposit amount must be greater than 0', 400, 'INVALID_AMOUNT');
+  }
+
+  const updated = await WalletModel.findOneAndUpdate(
+    { userId },
+    { $inc: { balance: amount } },
+    { new: true }
+  ).lean();
+
+  if (!updated) {
+    throw new AppError('Wallet not found', 404, 'WALLET_NOT_FOUND');
+  }
+  return updated;
 }

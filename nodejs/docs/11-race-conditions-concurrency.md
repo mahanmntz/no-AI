@@ -50,7 +50,7 @@ function isDuplicateKeyError(err: unknown): boolean {
 
 Plugging into the Partial Unique Index (Step 04) and `debitAtomic` (Step 10), we add `cancelAtomic()` in `BookingRepository` so two simultaneous cancel requests can never double-refund a wallet.
 
-**File:** [`nodejs/projects/01-booking-wallet-api/src/repositories/booking.repository.ts`](../projects/01-booking-wallet-api/src/repositories/booking.repository.ts)
+**File:** [`nodejs/projects/01-booking-wallet-api/src/services/booking.service.ts`](../projects/01-booking-wallet-api/src/services/booking.service.ts)
 
 ```ts
   // [Step 11: Race Conditions] Atomic status transition: only cancels if currently confirmed

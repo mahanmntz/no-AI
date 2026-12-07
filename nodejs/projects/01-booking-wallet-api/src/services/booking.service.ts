@@ -1,134 +1,111 @@
-import {
-  BookingListFilter,
-  BookingRecord,
-  IBookingRepository,
-} from '../repositories/booking.repository';
-import { IWalletRepository } from '../repositories/wallet.repository';
-import { AuthUser, PaginationMeta } from '../types/api';
-import { AppError } from '../utils/appError';
-import { defaultTransactionRunner, TransactionRunner } from './auth.service';
+import mongoose from 'mongoose';
+import { AppError, AuthUser } from '../middleware';
+import { BookingModel, BookingStatus, WalletModel } from '../models';
+import { runInTransaction } from './auth.service';
 
-export interface CreateBookingDto {
-  resourceId: string;
-  slotStart: Date;
-  amount: number;
-}
-
-export interface PaginatedBookings {
-  items: BookingRecord[];
-  meta: PaginationMeta;
-}
-
-function isDuplicateKeyError(err: unknown): boolean {
-  return (
-    typeof err === 'object' &&
-    err !== null &&
-    'code' in err &&
-    (err as { code?: unknown }).code === 11000
-  );
-}
-
-// [Step 09: Relations & Business Logic] & [Step 13: Clean Code & SOLID]
-// Constructor-injected dependencies for clean unit testing & transactional orchestration
-export class BookingService {
-  constructor(
-    private readonly bookingRepo: IBookingRepository,
-    private readonly walletRepo: IWalletRepository,
-    private readonly runInTransaction: TransactionRunner = defaultTransactionRunner
-  ) {}
-
-  async createBooking(userId: string, dto: CreateBookingDto): Promise<BookingRecord> {
-    if (dto.amount <= 0) {
-      throw new AppError('Booking amount must be greater than 0', 400, 'INVALID_AMOUNT');
-    }
-
-    try {
-      return await this.runInTransaction(async (session) => {
-        // 1. Atomically deduct balance only if balance >= amount
-        const debitedWallet = await this.walletRepo.debitAtomic(
-          userId,
-          dto.amount,
-          session
-        );
-        if (!debitedWallet) {
-          throw new AppError(
-            'Insufficient wallet balance',
-            400,
-            'INSUFFICIENT_BALANCE'
-          );
-        }
-
-        // 2. Create confirmed booking (protected by Partial Unique Index)
-        return this.bookingRepo.create(
-          {
-            userId,
-            resourceId: dto.resourceId,
-            slotStart: dto.slotStart,
-            amount: dto.amount,
-          },
-          session
-        );
-      });
-    } catch (err) {
-      if (isDuplicateKeyError(err)) {
-        throw new AppError(
-          'This slot is already booked',
-          409,
-          'SLOT_ALREADY_BOOKED'
-        );
-      }
-      throw err;
-    }
+// [Step 09: Relations & Business Logic] & [Step 10: Transactions & Atomic Ops]
+// Deduct wallet balance atomically AND create booking in one transaction
+export async function createBooking(
+  userId: string,
+  input: { resourceId: string; slotStart: Date; amount: number }
+) {
+  if (input.amount <= 0) {
+    throw new AppError('Booking amount must be greater than 0', 400, 'INVALID_AMOUNT');
   }
 
-  async listBookings(filter: BookingListFilter): Promise<PaginatedBookings> {
-    const { items, total } = await this.bookingRepo.findPaginated(filter);
-    const totalPages = Math.max(1, Math.ceil(total / filter.limit));
+  try {
+    return await runInTransaction(async (session) => {
+      // [Step 11: Race Conditions] Atomic debit: only deducts if balance >= amount
+      const debited = await WalletModel.findOneAndUpdate(
+        { userId, balance: { $gte: input.amount } },
+        { $inc: { balance: -input.amount } },
+        { new: true, session }
+      ).lean();
 
-    return {
-      items,
-      meta: {
-        page: filter.page,
-        limit: filter.limit,
-        total,
-        totalPages,
-      },
-    };
-  }
-
-  async cancelBooking(bookingId: string, actor: AuthUser): Promise<BookingRecord> {
-    return this.runInTransaction(async (session) => {
-      const existing = await this.bookingRepo.findById(bookingId, session);
-      if (!existing) {
-        throw new AppError('Booking not found', 404, 'BOOKING_NOT_FOUND');
+      if (!debited) {
+        throw new AppError('Insufficient wallet balance', 400, 'INSUFFICIENT_BALANCE');
       }
 
-      const isOwner = existing.userId.toString() === actor.userId;
-      if (!isOwner && actor.role !== 'admin') {
-        throw new AppError(
-          'You are not allowed to cancel this booking',
-          403,
-          'FORBIDDEN'
-        );
-      }
-
-      // Atomic transition from confirmed -> cancelled prevents double-refund races
-      const cancelled = await this.bookingRepo.cancelAtomic(bookingId, session);
-      if (!cancelled) {
-        throw new AppError(
-          'Booking is already cancelled',
-          409,
-          'ALREADY_CANCELLED'
-        );
-      }
-
-      await this.walletRepo.credit(
-        existing.userId.toString(),
-        existing.amount,
-        session
+      // Protected by Partial Unique Index on (resourceId, slotStart) where status = 'confirmed'
+      const [booking] = await BookingModel.create(
+        [{ userId, resourceId: input.resourceId, slotStart: input.slotStart, amount: input.amount }],
+        { session }
       );
-
-      return cancelled;
+      return booking.toObject();
     });
+  } catch (err: unknown) {
+    if ((err as { code?: number })?.code === 11000) {
+      throw new AppError('This slot is already booked', 409, 'SLOT_ALREADY_BOOKED');
+    }
+    throw err;
   }
+}
+
+// [Step 03: REST API Design] & [Step 08: Async & Promises] Paginated listing with Promise.all
+export async function listBookings(filter: {
+  userId?: string;
+  status?: BookingStatus;
+  resourceId?: string;
+  page: number;
+  limit: number;
+}) {
+  const query: Record<string, unknown> = {};
+  if (filter.userId) query.userId = filter.userId;
+  if (filter.status) query.status = filter.status;
+  if (filter.resourceId) query.resourceId = filter.resourceId;
+
+  const skip = (filter.page - 1) * filter.limit;
+
+  const [items, total] = await Promise.all([
+    BookingModel.find(query).sort({ createdAt: -1 }).skip(skip).limit(filter.limit).lean(),
+    BookingModel.countDocuments(query),
+  ]);
+
+  return {
+    items,
+    meta: {
+      page: filter.page,
+      limit: filter.limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / filter.limit)),
+    },
+  };
+}
+
+// [Step 10: Transactions] & [Step 11: Race Conditions] Cancel booking & refund atomically
+export async function cancelBooking(bookingId: string, actor: AuthUser) {
+  if (!mongoose.isValidObjectId(bookingId)) {
+    throw new AppError('Booking not found', 404, 'BOOKING_NOT_FOUND');
+  }
+
+  return runInTransaction(async (session) => {
+    const existing = await BookingModel.findById(bookingId).session(session).lean();
+    if (!existing) {
+      throw new AppError('Booking not found', 404, 'BOOKING_NOT_FOUND');
+    }
+
+    const isOwner = existing.userId.toString() === actor.userId;
+    if (!isOwner && actor.role !== 'admin') {
+      throw new AppError('You are not allowed to cancel this booking', 403, 'FORBIDDEN');
+    }
+
+    // Atomic status transition prevents double-refund on concurrent cancel clicks
+    const cancelled = await BookingModel.findOneAndUpdate(
+      { _id: bookingId, status: 'confirmed' },
+      { $set: { status: 'cancelled' } },
+      { new: true, session }
+    ).lean();
+
+    if (!cancelled) {
+      throw new AppError('Booking is already cancelled', 409, 'ALREADY_CANCELLED');
+    }
+
+    await WalletModel.findOneAndUpdate(
+      { userId: existing.userId },
+      { $inc: { balance: existing.amount } },
+      { session }
+    );
+
+    return cancelled;
+  });
 }

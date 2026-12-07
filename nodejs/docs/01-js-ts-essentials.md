@@ -56,7 +56,7 @@ export function toErrorMessage(err: unknown): string {
 
 We start the Booking & Wallet API by locking down strict compiler rules in [`nodejs/projects/01-booking-wallet-api/tsconfig.json`](../projects/01-booking-wallet-api/tsconfig.json) and defining our shared HTTP response envelope and Express `Request` augmentation. Every controller and middleware in Steps 02–15 will import these contracts.
 
-**File:** [`nodejs/projects/01-booking-wallet-api/src/types/api.ts`](../projects/01-booking-wallet-api/src/types/api.ts)
+**File:** [`nodejs/projects/01-booking-wallet-api/src/models.ts`](../projects/01-booking-wallet-api/src/models.ts)
 
 ```ts
 // [Step 01: JS & TS Essentials] Discriminated union & generic API response types
@@ -93,7 +93,7 @@ export interface ApiErrorResponse {
 export type ApiResponse<T> = ApiSuccessResponse<T> | ApiErrorResponse;
 ```
 
-**File:** [`nodejs/projects/01-booking-wallet-api/src/types/express.d.ts`](../projects/01-booking-wallet-api/src/types/express.d.ts)
+**File:** [`nodejs/projects/01-booking-wallet-api/src/middleware.ts`](../projects/01-booking-wallet-api/src/middleware.ts)
 
 ```ts
 // [Step 01: JS & TS Essentials] Module augmentation to attach req.user safely

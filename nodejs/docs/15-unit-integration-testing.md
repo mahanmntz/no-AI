@@ -73,7 +73,7 @@ export async function setupTestDatabase(): Promise<void> {
 }
 ```
 
-See all 5 test suites in [`nodejs/projects/01-booking-wallet-api/src/tests/`](../projects/01-booking-wallet-api/src/tests/integration/concurrency-idempotency.integration.test.ts).
+See all 5 test suites in [`nodejs/projects/01-booking-wallet-api/src/tests/`](../projects/01-booking-wallet-api/src/tests/api.test.ts).
 
 ---
 

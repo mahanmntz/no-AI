@@ -47,7 +47,7 @@ The client generates a unique **`Idempotency-Key`** header per user action. The 
 
 Plugging into `IdempotencyKeyModel` (Step 04) and `requireAuth` (Step 06), we mount `idempotencyMiddleware` on `POST /api/v1/bookings` and `POST /api/v1/wallets/deposit`.
 
-**File:** [`nodejs/projects/01-booking-wallet-api/src/middlewares/idempotency.middleware.ts`](../projects/01-booking-wallet-api/src/middlewares/idempotency.middleware.ts)
+**File:** [`nodejs/projects/01-booking-wallet-api/src/middleware.ts`](../projects/01-booking-wallet-api/src/middleware.ts)
 
 ```ts
 // [Step 12: Idempotency] Replay cached response on duplicate Idempotency-Key

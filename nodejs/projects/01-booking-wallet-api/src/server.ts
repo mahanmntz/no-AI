@@ -1,29 +1,32 @@
+import dotenv from 'dotenv';
+import mongoose from 'mongoose';
 import { createApp } from './app';
-import { connectDatabase, disconnectDatabase } from './config/database';
-import { env } from './config/env';
 
-// [Step 02: Node & Express Core] Boot DB, start HTTP listener, and handle graceful shutdown
-async function startServer(): Promise<void> {
-  await connectDatabase(env.mongoUri);
+dotenv.config();
 
-  const app = createApp();
-  const server = app.listen(env.port, () => {
-    console.log(`Booking & Wallet API running on port ${env.port} (${env.nodeEnv})`);
+const PORT = Number(process.env.PORT) || 3000;
+const MONGO_URI =
+  process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/no_ai_booking_wallet?replicaSet=rs0';
+
+// [Step 02: Node & Express Core] & [Step 05: MongoDB & Mongoose] Boot DB & HTTP server
+async function start(): Promise<void> {
+  await mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 5000 });
+
+  const server = createApp().listen(PORT, () => {
+    console.log(`Booking & Wallet API running on port ${PORT}`);
   });
 
-  const shutdown = async (signal: string): Promise<void> => {
-    console.log(`Received ${signal}. Shutting down gracefully...`);
+  const shutdown = async () => {
     server.close(async () => {
-      await disconnectDatabase();
+      await mongoose.disconnect();
       process.exit(0);
     });
   };
-
-  process.on('SIGINT', () => void shutdown('SIGINT'));
-  process.on('SIGTERM', () => void shutdown('SIGTERM'));
+  process.on('SIGINT', () => void shutdown());
+  process.on('SIGTERM', () => void shutdown());
 }
 
-startServer().catch((err) => {
+start().catch((err) => {
   console.error('Failed to start server:', err);
   process.exit(1);
 });

@@ -1,25 +1,32 @@
 import { Router } from 'express';
-import { WalletController } from '../controllers/wallet.controller';
-import { requireAuth } from '../middlewares/auth.middleware';
-import { idempotencyMiddleware } from '../middlewares/idempotency.middleware';
-import { validate } from '../middlewares/validate.middleware';
-import { WalletRepository } from '../repositories/wallet.repository';
-import { WalletService } from '../services/wallet.service';
-import { asyncHandler } from '../utils/asyncHandler';
-import { depositSchema } from '../validators/wallet.validator';
+import { z } from 'zod';
+import { asyncHandler, idempotencyMiddleware, requireAuth, validate } from '../middleware';
+import { depositToWallet, getWalletByUserId } from '../services/wallet.service';
 
-const walletRouter = Router();
+const depositSchema = z.object({
+  body: z.object({
+    amount: z.number().positive().max(1_000_000),
+  }),
+});
 
-const walletService = new WalletService(new WalletRepository());
-const walletController = new WalletController(walletService);
-
+// [Step 14: Layered Architecture] Wallet endpoints (protected by JWT + Idempotency)
+export const walletRouter = Router();
 walletRouter.use(requireAuth);
-walletRouter.get('/me', asyncHandler(walletController.getMyWallet));
+
+walletRouter.get(
+  '/me',
+  asyncHandler(async (req, res) => {
+    const data = await getWalletByUserId(req.user!.userId);
+    res.status(200).json({ success: true, data });
+  })
+);
+
 walletRouter.post(
   '/deposit',
   idempotencyMiddleware,
   validate(depositSchema),
-  asyncHandler(walletController.deposit)
+  asyncHandler(async (req, res) => {
+    const data = await depositToWallet(req.user!.userId, req.body.amount);
+    res.status(200).json({ success: true, data });
+  })
 );
-
-export { walletRouter };
