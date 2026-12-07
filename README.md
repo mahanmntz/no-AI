@@ -33,7 +33,7 @@ Every guide in this repository is designed to:
 ## Quick Start (`nodejs` Track)
 
 ```bash
-cd nodejs/project
+cd nodejs/projects/01-booking-wallet-api
 npm install
 npx tsc --noEmit
 npm test
