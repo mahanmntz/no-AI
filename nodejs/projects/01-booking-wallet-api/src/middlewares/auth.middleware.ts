@@ -3,6 +3,7 @@ import { UserRole } from '../types/api';
 import { AppError } from '../utils/appError';
 import { verifyAccessToken } from '../utils/jwt';
 
+// [Step 06: Auth & RBAC] Verify Bearer JWT and attach req.user
 export function requireAuth(req: Request, _res: Response, next: NextFunction): void {
   const header = req.headers.authorization;
   if (!header || !header.startsWith('Bearer ')) {
