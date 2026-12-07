@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { ApiSuccessResponse, PaginationMeta } from '../types/api';
 
+// [Step 03: REST API Design] Consistent JSON success envelope with optional pagination meta
 export function sendSuccess<T>(
   res: Response,
   data: T,
