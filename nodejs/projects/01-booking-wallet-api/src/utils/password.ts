@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 
 const SALT_ROUNDS = 10;
 
+// [Step 06: Auth & RBAC] One-way bcrypt password hashing & constant-time comparison
 export async function hashPassword(plainPassword: string): Promise<string> {
   return bcrypt.hash(plainPassword, SALT_ROUNDS);
 }
