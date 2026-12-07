@@ -1,44 +1,43 @@
 # 04. Database Design & Modeling
 
 ![Difficulty](https://img.shields.io/badge/Difficulty-Intermediate-F59E0B?style=flat-square)
-![Prerequisites](https://img.shields.io/badge/Prerequisites-Guide%2003-6B7280?style=flat-square)
+![Prerequisites](https://img.shields.io/badge/Prerequisites-Step%2003-6B7280?style=flat-square)
 ![Reading Time](https://img.shields.io/badge/Est.%20Time-10%20min-2563EB?style=flat-square)
-![Tags](https://img.shields.io/badge/Tags-MongoDB%20%7C%20Indexes%20%7C%20Schema%20Design-7C3AED?style=flat-square)
+![Tags](https://img.shields.io/badge/Tags-MongoDB%20%7C%20Indexes%20%7C%20Partial%20Unique-7C3AED?style=flat-square)
 
 ---
 
-## 1. Explain Like I'm 5 (ELI5)
+## The Mental Model
 
-Think of a database like a filing cabinet. **Embedding** puts related papers in the same folder (fast to read together, but the folder gets too fat if it grows forever). **Referencing** puts a separate folder in another drawer and writes its ID on a sticky note (`userId`).
+An **index** is the index at the back of a 1,000-page textbook: without it, MongoDB reads every page (a `COLLSCAN`) to find one booking. Even more importantly in backend engineering, **unique and partial unique indexes are your last line of defense for data integrity**—they enforce invariants inside the database engine even when 10 Node.js pods are racing simultaneously.
 
-**Indexes** are the alphabetical tabs on the folders. Without an index, MongoDB has to open *every single folder* (a full collection scan) to find one booking. With the right index, it jumps straight to the exact folder in milliseconds — and **Unique / Partial Unique Indexes** also enforce data integrity at the database level!
+**Embedding vs. Referencing rule of thumb:**
+- **Embed** small, bounded data that is always read together (e.g., an address object).
+- **Reference** (`ObjectId`) anything that grows without bound (`bookings` for a `user`) or needs independent atomic updates (`wallet` balance).
 
 ---
 
-## 2. How to Learn & Search Without AI
+## No-AI Survival Kit
 
 ### Official Documentation
-- [MongoDB — Data Modeling Introduction](https://www.mongodb.com/docs/manual/data-modeling/)
+- [MongoDB — Data Modeling](https://www.mongodb.com/docs/manual/data-modeling/)
 - [MongoDB — Partial Indexes](https://www.mongodb.com/docs/manual/core/index-partial/)
 - [MongoDB — Compound Indexes](https://www.mongodb.com/docs/manual/core/index-compound/)
 - [MongoDB — TTL Indexes](https://www.mongodb.com/docs/manual/core/index-ttl/)
 
 ### Exact Google Search Queries (Mid-Live-Coding)
-- `site:mongodb.com partial unique index example`
-- `mongoose schema compound index syntax`
+- `site:mongodb.com partial unique index partialFilterExpression`
+- `mongoose compound index sort order -1`
 - `mongodb ttl index expireAfterSeconds 0`
-- `mongodb embedding vs referencing rules`
+- `mongoose schema select false passwordHash`
 
 ---
 
-## 3. Clean, Copy-Ready Pattern
+## Core Pattern
 
 ```ts
-// 1. Unique index: one wallet per user
-walletSchema.index({ userId: 1 }, { unique: true });
-
-// 2. Partial Unique Index: only ONE 'confirmed' booking per resource + slot
-//    (cancelled bookings are ignored by the index, so the slot can be re-booked!)
+// Partial Unique Index: only ONE 'confirmed' booking per (resourceId, slotStart).
+// Cancelled bookings are excluded from the index so the slot can be re-booked!
 bookingSchema.index(
   { resourceId: 1, slotStart: 1 },
   {
@@ -47,32 +46,75 @@ bookingSchema.index(
   }
 );
 
-// 3. Compound index: fast paginated listing of a user's newest bookings
+// Compound index matching our paginated query: { userId } sorted by createdAt DESC
 bookingSchema.index({ userId: 1, createdAt: -1 });
 ```
 
 ---
 
-## 4. How It Connects to the Mini-Project
+## Building the Project — Step 04
 
-- [`nodejs/project/src/models/user.model.ts`](../project/src/models/user.model.ts): Unique `email` index; `passwordHash` has `select: false` so it is never leaked by accident.
-- [`nodejs/project/src/models/wallet.model.ts`](../project/src/models/wallet.model.ts): References `User` via `userId` (unique 1-to-1) and enforces `min: 0` on `balance`.
-- [`nodejs/project/src/models/booking.model.ts`](../project/src/models/booking.model.ts): References `User`, uses a **Partial Unique Index** to prevent double-booking, and a **Compound Index** for pagination.
-- [`nodejs/project/src/models/idempotencyKey.model.ts`](../project/src/models/idempotencyKey.model.ts): Uses a compound unique index `{ key: 1, userId: 1 }` and a **TTL index** on `expiresAt`.
+We model `User`, `Wallet`, and `Booking` as separate collections linked by `userId`. Notice how `booking.model.ts` encodes both performance (compound index) and concurrency safety (Partial Unique Index) right in the schema.
+
+**File:** [`nodejs/projects/01-booking-wallet-api/src/models/booking.model.ts`](../projects/01-booking-wallet-api/src/models/booking.model.ts)
+
+```ts
+const bookingSchema = new Schema<IBooking>(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    resourceId: { type: String, required: true, trim: true },
+    slotStart: { type: Date, required: true },
+    amount: { type: Number, required: true, min: 1 },
+    status: { type: String, enum: ['confirmed', 'cancelled'], default: 'confirmed' },
+  },
+  { timestamps: true }
+);
+
+// [Step 04: Database Modeling] & [Step 11: Race Conditions]
+// Partial Unique Index: prevents double-booking the same resource & slot
+// while still allowing cancelled slots to be booked again.
+bookingSchema.index(
+  { resourceId: 1, slotStart: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { status: 'confirmed' },
+  }
+);
+
+// Compound index for fast paginated listing of a user's bookings
+bookingSchema.index({ userId: 1, createdAt: -1 });
+```
+
+Also see [`user.model.ts`](../projects/01-booking-wallet-api/src/models/user.model.ts) (unique `email`, `passwordHash` with `select: false`) and [`wallet.model.ts`](../projects/01-booking-wallet-api/src/models/wallet.model.ts) (unique `userId`, `balance` with `min: 0`).
 
 ---
 
-## 5. Live Coding Gotchas
+## Live Coding Gotchas
 
-1. **Using a regular unique index on `(resourceId, slotStart)`:** If a user cancels a booking, nobody can ever book that slot again! Always use a **Partial Unique Index** filtered on `{ status: 'confirmed' }`.
-2. **Embedding unbounded arrays:** Never store `bookings: []` inside the `User` document — it will eventually hit MongoDB's 16 MB document limit.
-3. **Forgetting to build indexes in tests:** In-memory test databases need `await Model.syncIndexes()` before concurrency tests run, otherwise unique constraints won't fire.
+1. **Using a plain unique index on `{ resourceId, slotStart }`:** Once a user cancels, nobody can ever book that slot again because the cancelled document still occupies the unique key. Always use `partialFilterExpression`.
+2. **Ignoring the ESR rule (Equality, Sort, Range) on compound indexes:** Put equality fields (`userId: 1`) *before* sort fields (`createdAt: -1`).
+3. **Forgetting `await Model.syncIndexes()` in tests:** In-memory MongoDB starts empty; if you run concurrency tests before indexes finish building, duplicate rows slip through.
 
 ---
 
-## 6. 10-Minute No-AI Drill
+## 10-Minute No-AI Drill
 
-Design the MongoDB schema and indexes for a **Coupon** system where:
-- Each coupon has a unique `code`.
-- Each user can redeem a given coupon **at most once**.
-- Expired coupons are automatically deleted after `expiresAt`.
+Write the Mongoose index definitions for a `CouponRedemption` schema (`couponCode`, `userId`, `redeemedAt`, `expiresAt`) that:
+1. Prevents the same user from redeeming the same coupon twice.
+2. Automatically deletes records once `expiresAt` passes.
+
+<details>
+<summary>Click to reveal solution & breakdown</summary>
+
+```ts
+// 1. One redemption per (couponCode, userId)
+couponRedemptionSchema.index({ couponCode: 1, userId: 1 }, { unique: true });
+
+// 2. TTL index: MongoDB deletes the document once current time >= expiresAt
+couponRedemptionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+```
+
+**Why this works:**
+- Compound unique index `{ couponCode: 1, userId: 1 }` blocks concurrent double-redemptions at the DB level (throwing error `11000`).
+- `expireAfterSeconds: 0` tells MongoDB to use the exact `Date` stored in `expiresAt` as the expiration timestamp.
+</details>
