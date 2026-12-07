@@ -1,87 +1,130 @@
 # 03. REST API Design & Implementation
 
 ![Difficulty](https://img.shields.io/badge/Difficulty-Beginner-10B981?style=flat-square)
-![Prerequisites](https://img.shields.io/badge/Prerequisites-Guide%2002-6B7280?style=flat-square)
+![Prerequisites](https://img.shields.io/badge/Prerequisites-Step%2002-6B7280?style=flat-square)
 ![Reading Time](https://img.shields.io/badge/Est.%20Time-8%20min-2563EB?style=flat-square)
-![Tags](https://img.shields.io/badge/Tags-REST%20%7C%20HTTP%20%7C%20Pagination-7C3AED?style=flat-square)
+![Tags](https://img.shields.io/badge/Tags-REST%20%7C%20HTTP%20Status%20%7C%20Pagination-7C3AED?style=flat-square)
 
 ---
 
-## 1. Explain Like I'm 5 (ELI5)
+## The Mental Model
 
-A **REST API** is like a well-organized library catalog. Every shelf has a clear **plural noun** (`/bookings`, `/wallets`), and the **HTTP method** tells the librarian what to do (`GET` = read, `POST` = create, `PATCH` = partial update, `DELETE` = remove). Every response comes back in the **same envelope** (`{ success, data, meta }` or `{ success: false, error }`) so clients never have to guess the shape.
+A good REST API works like a **standardized shipping label**: every package has a predictable address (plural resource nouns like `/api/v1/bookings`), a clear verb (HTTP method `GET`/`POST`/`PATCH`/`DELETE`), an accurate delivery code (HTTP status), and the exact same box shape (`{ success, data, meta }` or `{ success: false, error }`). Frontend and mobile clients shouldn't have to write custom parsing logic per endpoint.
 
 ---
 
-## 2. How to Learn & Search Without AI
+## No-AI Survival Kit
 
 ### Official Documentation
 - [MDN — HTTP Request Methods](https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods)
 - [MDN — HTTP Response Status Codes](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status)
 
 ### Exact Google Search Queries (Mid-Live-Coding)
-- `site:developer.mozilla.org http status 409 vs 400`
-- `rest api pagination response format meta totalPages`
-- `rest api naming conventions plural nouns`
+- `site:developer.mozilla.org http 409 conflict vs 400 bad request`
+- `rest api json envelope pagination meta totalPages`
+- `rest api url versioning /api/v1 best practices`
 
 ---
 
-## 3. Clean, Copy-Ready Pattern
+## Core Pattern
+
+| Status | Meaning | Example in Booking & Wallet API |
+| :--- | :--- | :--- |
+| `200` | OK | Wallet fetched, deposit applied, booking cancelled |
+| `201` | Created | User registered, booking created |
+| `400` | Bad Request | Zod validation failed, insufficient balance |
+| `401` | Unauthorized | Missing or expired Bearer JWT |
+| `403` | Forbidden | Non-admin hitting `/bookings/all`, cancelling someone else's booking |
+| `404` | Not Found | Unknown route, booking ID doesn't exist |
+| `409` | Conflict | Duplicate email, slot already booked, idempotency key in progress |
+
+---
+
+## Building the Project — Step 03
+
+Plugging into `ApiSuccessResponse<T>` from Step 01 and `createApp()` from Step 02, we add a single `sendSuccess` helper and mount our versioned `/api/v1` router.
+
+**File:** [`nodejs/projects/01-booking-wallet-api/src/utils/response.ts`](../projects/01-booking-wallet-api/src/utils/response.ts)
 
 ```ts
 import { Response } from 'express';
+import { ApiSuccessResponse, PaginationMeta } from '../types/api';
 
-export interface PaginationMeta {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-}
-
+// [Step 03: REST API Design] Consistent JSON success envelope with optional pagination meta
 export function sendSuccess<T>(
   res: Response,
   data: T,
   statusCode = 200,
   meta?: PaginationMeta
-) {
-  return res.status(statusCode).json(
-    meta ? { success: true, data, meta } : { success: true, data }
-  );
+): Response<ApiSuccessResponse<T>> {
+  const body: ApiSuccessResponse<T> = meta
+    ? { success: true, data, meta }
+    : { success: true, data };
+
+  return res.status(statusCode).json(body);
 }
 ```
 
-### Status Code Quick Reference
-| Code | When to Use |
-| :--- | :--- |
-| `200` | Read, update, or action succeeded |
-| `201` | New resource created (`POST /bookings`) |
-| `400` | Invalid input or business rule failure (e.g., insufficient balance) |
-| `401` | Missing or invalid auth token |
-| `403` | Authenticated, but not allowed (RBAC / not resource owner) |
-| `404` | Resource or route does not exist |
-| `409` | Conflict (duplicate email, slot already booked, already cancelled) |
+**File:** [`nodejs/projects/01-booking-wallet-api/src/routes/index.ts`](../projects/01-booking-wallet-api/src/routes/index.ts)
+
+```ts
+import { Router } from 'express';
+import { authRouter } from './auth.routes';
+import { bookingRouter } from './booking.routes';
+import { walletRouter } from './wallet.routes';
+
+// [Step 03: REST API Design] & [Step 14: Layered Architecture] Root /api/v1 router
+const apiRouter = Router();
+
+apiRouter.get('/health', (_req, res) => {
+  res.status(200).json({ success: true, data: { status: 'ok' } });
+});
+
+apiRouter.use('/auth', authRouter);
+apiRouter.use('/wallets', walletRouter);
+apiRouter.use('/bookings', bookingRouter);
+
+export { apiRouter };
+```
 
 ---
 
-## 4. How It Connects to the Mini-Project
+## Live Coding Gotchas
 
-- [`nodejs/project/src/utils/response.ts`](../project/src/utils/response.ts): Implements `sendSuccess` for consistent JSON envelopes.
-- [`nodejs/project/src/routes/index.ts`](../project/src/routes/index.ts): Versions all endpoints under `/api/v1` with plural resource names (`/auth`, `/wallets`, `/bookings`).
-- [`nodejs/project/src/validators/booking.validator.ts`](../project/src/validators/booking.validator.ts): Validates `page`, `limit`, `status`, `resourceId`, `sortBy`, and `sortOrder` query params.
-
----
-
-## 5. Live Coding Gotchas
-
-1. **Returning `200 OK` for everything:** Returning `200` with `{ error: "not found" }` breaks HTTP clients and signals weak REST fundamentals.
-2. **Putting verbs in URLs:** Prefer `POST /bookings` over `POST /createBooking`, and `PATCH /bookings/:id/cancel` for state transitions.
-3. **Unbounded list endpoints:** Never return `BookingModel.find({})` without `limit` and `skip` pagination — a large table will crash your server's memory.
+1. **Returning `200 OK` on errors:** Never return `200` with `{ success: false }`. HTTP proxies, SDKs, and monitoring tools rely on real `4xx`/`5xx` status codes.
+2. **Unbounded `GET` list endpoints:** Always require/default `page` and `limit` (capped at e.g. `100`) so one query can't dump 500,000 rows into RAM.
+3. **Confusing `PUT` and `PATCH`:** `PUT` replaces the entire resource; `PATCH` applies a partial update or state transition (like `PATCH /bookings/:id/cancel`).
 
 ---
 
-## 6. 10-Minute No-AI Drill
+## 10-Minute No-AI Drill
 
-Design the REST routes (method, path, status codes, query params) on paper for a **Wallet Transfer** feature:
-1. List a user's transfers with pagination and date sorting.
-2. Create a transfer between two wallets.
-3. Fetch a single transfer by ID.
+Write a pure helper `buildPaginationMeta(page: number, limit: number, total: number): PaginationMeta` that safely computes `totalPages` (minimum `1` even when `total === 0`).
+
+<details>
+<summary>Click to reveal solution & breakdown</summary>
+
+```ts
+import { PaginationMeta } from '../types/api';
+
+export function buildPaginationMeta(
+  page: number,
+  limit: number,
+  total: number
+): PaginationMeta {
+  const safeLimit = Math.max(1, limit);
+  const totalPages = Math.max(1, Math.ceil(total / safeLimit));
+
+  return {
+    page: Math.max(1, page),
+    limit: safeLimit,
+    total: Math.max(0, total),
+    totalPages,
+  };
+}
+```
+
+**Why this works:**
+- `Math.max(1, limit)` prevents division by zero (`Infinity` / `NaN`).
+- `Math.max(1, Math.ceil(total / safeLimit))` ensures an empty collection (`total = 0`) still reports `totalPages: 1` rather than `0`.
+</details>
