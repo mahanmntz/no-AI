@@ -3,6 +3,7 @@ import { BookingStatus } from '../models/booking.model';
 import { BookingService } from '../services/booking.service';
 import { sendSuccess } from '../utils/response';
 
+// [Step 14: Layered Architecture] Thin HTTP controller — delegates all business logic to BookingService
 export class BookingController {
   constructor(private readonly bookingService: BookingService) {}
 
